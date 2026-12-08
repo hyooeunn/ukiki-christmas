@@ -1,0 +1,38 @@
+import { KeyboardControls } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
+import { Physics } from '@react-three/rapier'
+import { Suspense } from 'react'
+import { keyMap } from './game/controls'
+import { Player } from './player/Player'
+import { HUD } from './ui/HUD'
+import { Ground } from './world/Ground'
+import { House } from './world/House'
+import { Lights } from './world/Lights'
+import { Outdoor } from './world/Outdoor'
+import { Snow } from './world/Snow'
+
+export default function App() {
+  return (
+    <KeyboardControls map={keyMap}>
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 2]}
+        camera={{ fov: 40, near: 0.1, far: 120, position: [-6, 11, 11] }}
+        // 나중에 단체사진 캡처(toDataURL)할 때 필요
+        gl={{ preserveDrawingBuffer: true }}
+      >
+        <Lights />
+        <Suspense fallback={null}>
+          <Physics gravity={[0, -20, 0]}>
+            <Ground />
+            <House />
+            <Outdoor />
+            <Player />
+          </Physics>
+        </Suspense>
+        <Snow />
+      </Canvas>
+      <HUD />
+    </KeyboardControls>
+  )
+}
