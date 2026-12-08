@@ -178,3 +178,19 @@ kbd {
   white-space: nowrap;
   user-select: none;
 }
+
+/* ── 캐릭터 뷰어 (?viewer) ── */
+.viewer-toggle {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

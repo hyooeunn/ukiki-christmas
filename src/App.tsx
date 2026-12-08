@@ -2,6 +2,7 @@ import { KeyboardControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Suspense } from 'react'
+import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
 import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
@@ -12,6 +13,8 @@ import { Outdoor } from './world/Outdoor'
 import { Snow } from './world/Snow'
 
 export default function App() {
+  if (new URLSearchParams(location.search).has('viewer')) return <ModelViewer />
+
   return (
     <KeyboardControls map={keyMap}>
       <Canvas

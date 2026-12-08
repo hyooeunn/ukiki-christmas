@@ -34,9 +34,15 @@ src/
 ├─ game/
 │  ├─ controls.ts      # 키 매핑 (event.code 기준이라 한글 입력 상태에서도 동작)
 │  └─ store.ts         # Zustand 스토어: 단계, 시각, 코인, 상호작용, 토스트
+├─ sdf/
+│  └─ sdf.ts           # SDF 도형, smin(부드러운 합치기), Surface Nets 메쉬 추출
 ├─ player/
-│  ├─ Player.tsx       # WASD 이동, 동숲 시점 카메라, 가장 가까운 상호작용 찾기
-│  └─ Monsoong.tsx     # 몽숭이 모델 (기본 도형, 걷기·꼬리 애니메이션)
+│  ├─ Player.tsx           # WASD 이동, 동숲 시점 카메라, 가장 가까운 상호작용 찾기
+│  ├─ Monsoong.tsx         # 몽숭이: 스킨드 메쉬 + 걷기·꼬리 애니메이션
+│  ├─ monsoongModel.ts     # 몽숭이 모양(SDF), 뼈대, 스키닝 가중치
+│  └─ monsoongMaterial.ts  # 얼굴·배·옷 무늬를 픽셀 단위로 칠하는 툰 셰이더
+├─ dev/
+│  └─ ModelViewer.tsx  # 캐릭터 뷰어 (주소 뒤에 ?viewer)
 ├─ world/
 │  ├─ toon.tsx         # ToonMaterial, ToonBox
 │  ├─ toonStyle.ts     # 툰 그라디언트, 외곽선 색
@@ -50,6 +56,17 @@ src/
 └─ ui/
    └─ HUD.tsx          # 할 일, 시계, 코인, 토스트, 조작 안내
 ```
+
+## 캐릭터 만드는 방식
+
+도형을 따로 붙이지 않고 **SDF(거리 함수) 하나로 몸 전체를 정의**해요.
+
+1. 머리, 몸통, 팔다리, 꼬리를 타원체·캡슐로 정의하고 `smin`으로 녹여 붙여요 → 목·어깨·꼬리 뿌리에 이음새가 없어요.
+2. Surface Nets로 메쉬 하나를 뽑고, 법선은 SDF 기울기로 계산해요 → 매끈한 음영.
+3. 정점마다 가까운 부위에 따라 뼈 가중치를 섞어요 → 움직여도 찰흙처럼 부드럽게 휘어요.
+4. 얼굴·배·귀 안쪽·볼터치·옷 색은 셰이더가 픽셀마다 칠해요 → 경계가 톱니 없이 선명해요.
+
+`?viewer`(예: `localhost:5173/?viewer&walk&angle=back`)로 캐릭터만 돌려 볼 수 있어요.
 
 ## 맵
 
