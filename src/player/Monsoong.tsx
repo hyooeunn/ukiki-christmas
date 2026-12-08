@@ -42,7 +42,7 @@ function makeEyes() {
   const shine = new MeshBasicMaterial({ color: '#ffffff' })
 
   for (const s of [-1, 1]) {
-    const { point, normal } = surfacePointFront(s * 0.165, 0.97)
+    const { point, normal } = surfacePointFront(s * 0.165, 0.85)
     const eye = new Group()
     eye.position.copy(point).sub(head).addScaledVector(normal, -0.012)
     eye.quaternion.copy(new Quaternion().setFromUnitVectors(Z, normal))

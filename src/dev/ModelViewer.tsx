@@ -19,7 +19,7 @@ export function ModelViewer() {
 
   const angle = params.get('angle')
   const camPos: [number, number, number] =
-    angle === 'back' ? [0.8, 1.3, -3.4] : angle === 'side' ? [3.6, 1.1, 0] : [0, 1.0, 3.6]
+    angle === 'back' ? [0.8, 1.3, -3.4] : angle === 'side' ? [3.6, 1.1, 0] : [0, 0.9, 3.5]
 
   return (
     <>
@@ -33,7 +33,7 @@ export function ModelViewer() {
           <circleGeometry args={[2, 48]} />
           <ToonMaterial color="#f3f7fb" />
         </mesh>
-        <OrbitControls target={[0, 0.85, 0]} />
+        <OrbitControls target={[0, 0.78, 0]} />
       </Canvas>
       <button className="viewer-toggle" onClick={() => setWalking((w) => !w)}>
         {walking ? '서 있기' : '걷기'}

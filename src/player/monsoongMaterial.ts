@@ -65,11 +65,11 @@ vec3 monsoongPaint(vec3 p) {
 
   // 얼굴: 위가 두 갈래(눈 쪽 두 덩이) + 넓은 아래턱
   float lobes = smin2(
-    length(p.xy - vec2(-0.2, 1.06)) - 0.25,
-    length(p.xy - vec2( 0.2, 1.06)) - 0.25,
+    length(p.xy - vec2(-0.2, 0.94)) - 0.25,
+    length(p.xy - vec2( 0.2, 0.94)) - 0.25,
     0.05
   );
-  vec2 jq = (p.xy - vec2(0.0, 0.92)) / vec2(0.44, 0.2);
+  vec2 jq = (p.xy - vec2(0.0, 0.8)) / vec2(0.44, 0.2);
   float jaw = (length(jq) - 1.0) * 0.2;
   float face = max(smin2(lobes, jaw, 0.08), 0.12 - p.z);
   c = mix(c, FACE, cover(face));
@@ -84,13 +84,13 @@ vec3 monsoongPaint(vec3 p) {
   c = mix(c, FACE, cover(earIn));
 
   // 배
-  vec2 bq = (p.xy - vec2(0.0, 0.36)) / vec2(0.16, 0.18);
+  vec2 bq = (p.xy - vec2(0.0, 0.3)) / vec2(0.17, 0.15);
   c = mix(c, FACE, cover(max((length(bq) - 1.0) * 0.16, 0.1 - p.z)));
 
   // 눈썹 (짧은 호)
   for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1.0 : 1.0;
-    vec2 cc = vec2(0.17 * s, 0.985);
+    vec2 cc = vec2(0.17 * s, 0.865);
     float arc = abs(length(p.xy - cc) - 0.09) - 0.011;
     arc = max(arc, abs(p.x - cc.x) - 0.045);
     arc = max(arc, cc.y + 0.06 - p.y);
@@ -99,8 +99,8 @@ vec3 monsoongPaint(vec3 p) {
   }
 
   // 입 (작게 웃는 호)
-  float mouth = abs(length(p.xy - vec2(0.0, 0.915)) - 0.032) - 0.0075;
-  mouth = max(mouth, p.y - 0.905);
+  float mouth = abs(length(p.xy - vec2(0.0, 0.795)) - 0.032) - 0.0075;
+  mouth = max(mouth, p.y - 0.785);
   mouth = max(mouth, 0.2 - p.z);
   c = mix(c, LINE, cover(mouth));
 
