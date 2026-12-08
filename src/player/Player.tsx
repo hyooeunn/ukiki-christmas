@@ -117,8 +117,8 @@ export function Player() {
       friction={0}
       canSleep={false}
     >
-      {/* 캡슐 중심이 0.75 높이 → 발바닥이 원점 */}
-      <CapsuleCollider args={[0.35, 0.4]} position={[0, 0.75, 0]} />
+      {/* 캡슐 중심이 0.8 높이 → 발바닥이 원점, 큰 머리와 귀를 감싸는 굵기 */}
+      <CapsuleCollider args={[0.3, 0.5]} position={[0, 0.8, 0]} />
       <group ref={visual}>
         <Monsoong motion={motion} />
       </group>

@@ -19,20 +19,21 @@ export function ModelViewer() {
 
   const angle = params.get('angle')
   const camPos: [number, number, number] =
-    angle === 'back' ? [0.6, 1.6, -3.2] : angle === 'side' ? [3.3, 1.4, 0] : [1.2, 1.5, 3.1]
+    angle === 'back' ? [0.8, 1.3, -3.4] : angle === 'side' ? [3.6, 1.1, 0] : [0, 1.0, 3.6]
 
   return (
     <>
       <Canvas shadows="percentage" camera={{ fov: 35, position: camPos }} gl={{ preserveDrawingBuffer: true }}>
-        <color attach="background" args={['#cfe4f3']} />
-        <hemisphereLight args={['#fff4e6', '#9fb6cc', 1.1]} />
-        <directionalLight castShadow position={[3, 5, 4]} intensity={2.8} color="#fff1dc" />
+        <color attach="background" args={['#f4f4f2']} />
+        <hemisphereLight args={['#fff6ec', '#c9d6e2', 1.3]} />
+        <directionalLight castShadow position={[2, 5, 5]} intensity={2.4} color="#fff1dc" />
+        <directionalLight position={[-4, 3, -3]} intensity={0.8} color="#dfe9ff" />
         <Monsoong motion={motion} />
         <mesh rotation-x={-Math.PI / 2} receiveShadow>
           <circleGeometry args={[2, 48]} />
           <ToonMaterial color="#f3f7fb" />
         </mesh>
-        <OrbitControls target={[0, 1, 0]} />
+        <OrbitControls target={[0, 0.85, 0]} />
       </Canvas>
       <button className="viewer-toggle" onClick={() => setWalking((w) => !w)}>
         {walking ? '서 있기' : '걷기'}

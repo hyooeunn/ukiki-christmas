@@ -6,81 +6,109 @@ import {
   Uint16BufferAttribute,
   Vector3,
 } from 'three'
-import {
-  polygonize,
-  sdEllipsoid,
-  sdRoundCone,
-  sdSphere,
-  sdTorus,
-  smin,
-  type V3,
-} from '../sdf/sdf'
+import { polygonize, sdEllipsoid, sdRoundCone, smin, type V3 } from '../sdf/sdf'
 
 /**
- * 몽숭이 🐵 — SDF 하나로 정의한 몸.
- * 부위끼리 smin으로 녹여 붙여서 목·어깨·골반·꼬리 뿌리에 이음새가 없어요.
- * 색(얼굴, 배, 귀 안쪽, 볼터치…)은 monsoongMaterial.ts 셰이더가 픽셀 단위로 칠해요.
+ * 몽숭이 🐵 — 2등신 인형 원숭이. SDF 하나로 정의한 몸.
+ * 머리·몸·팔다리·귀·꼬리를 smin으로 녹여 붙여서 이음새가 없어요.
+ * 색(얼굴, 귀 안쪽, 배, 눈썹, 입)과 털 질감은 monsoongMaterial.ts 셰이더가 칠해요.
  * 로컬 +Z가 얼굴(앞), 발바닥이 y = 0.
  */
 
 // ── 모양 수치 (CPU 메쉬와 GPU 색칠이 같은 값을 써요) ──
 export const SHAPE = {
-  torso: { c: [0, 0.6, 0], r: [0.33, 0.38, 0.29] },
-  head: { c: [0, 1.36, 0], r: [0.46, 0.44, 0.44] },
-  muzzle: { c: [0, 1.23, 0.28], r: [0.24, 0.15, 0.18], k: 0.1 },
-  ear: { c: [0.46, 1.36, 0], r: [0.09, 0.16, 0.15], k: 0.05 },
-  arm: { a: [0.27, 0.86, 0], b: [0.4, 0.55, 0.05], ra: 0.09, rb: 0.1 },
-  leg: { a: [0.15, 0.36, 0], b: [0.16, 0.1, 0.03], ra: 0.12, rb: 0.1 },
-  foot: { c: [0.16, 0.07, 0.08], r: [0.11, 0.07, 0.15], k: 0.05 },
-  hat: { a: [0, 1.72, -0.04], b: [0.1, 2.2, -0.24], ra: 0.33, rb: 0.05 },
-  hatTrim: { c: [0, 1.7, -0.03], major: 0.34, minor: 0.075 },
-  pompom: { c: [0.12, 2.25, -0.26], r: 0.09 },
-  scarf: { c: [0, 0.98, 0], major: 0.25, minor: 0.075 },
-  scarfFlap: { c: [0.13, 0.8, -0.27], r: [0.08, 0.17, 0.045] },
-  blend: { neck: 0.14, arm: 0.09, leg: 0.1, tail: 0.06, cloth: 0.03, trim: 0.02 },
+  head: { c: [0, 1.12, 0], r: [0.62, 0.52, 0.5] },
+  cheeks: { c: [0, 0.98, 0.16], r: [0.5, 0.34, 0.36], k: 0.12 },
+  /** 귀: 앞을 보는 두툼한 원판. 바깥쪽이 뒤로 살짝 젖혀져요 */
+  ear: { c: [0.74, 1.06, -0.04], r: [0.27, 0.27, 0.12], yaw: 0.45, k: 0.06 },
+  earCup: { c: [0, 0, 0.12], r: [0.19, 0.19, 0.065], k: 0.03 },
+  tuft: { a: [0, 1.58, 0.03], b: [0.035, 1.7, 0.0], ra: 0.075, rb: 0.03, k: 0.06 },
+  tuftTip: { a: [0.035, 1.7, 0.0], b: [0.0, 1.75, -0.02], ra: 0.03, rb: 0.016 },
+  body: { c: [0, 0.37, 0], r: [0.26, 0.3, 0.22] },
+  arm: { a: [0.19, 0.5, 0.01], b: [0.33, 0.36, 0.04], ra: 0.075, rb: 0.085 },
+  leg: { a: [0.12, 0.2, 0], b: [0.13, 0.07, 0.02], ra: 0.1, rb: 0.09 },
+  foot: { c: [0.13, 0.055, 0.05], r: [0.1, 0.06, 0.12], k: 0.05 },
+  blend: { neck: 0.12, arm: 0.07, leg: 0.08, tail: 0.05 },
 } as const
 
-/** 꼬리: 뒤로 뻗었다가 위로 동그랗게 말린 곡선 */
-const TAIL_SEGMENTS = 14
+/** 꼬리: 엉덩이에서 옆으로 뻗어 끝이 위로 동그랗게 말려요 */
+const TAIL_SEGMENTS = 16
 export const TAIL: { p: V3; r: number }[] = (() => {
   const curve = new CatmullRomCurve3(
     [
-      [0, 0.42, -0.22],
-      [0, 0.3, -0.42],
-      [0, 0.36, -0.62],
-      [0, 0.58, -0.72],
-      [0, 0.8, -0.64],
-      [0, 0.86, -0.48],
-      [0, 0.77, -0.41],
+      [0, 0.26, -0.17],
+      [-0.1, 0.2, -0.3],
+      [-0.3, 0.2, -0.36],
+      [-0.5, 0.3, -0.32],
+      [-0.6, 0.46, -0.24],
+      [-0.57, 0.58, -0.16],
+      [-0.48, 0.57, -0.12],
+      [-0.46, 0.5, -0.13],
     ].map(([x, y, z]) => new Vector3(x, y, z)),
   )
   return curve.getPoints(TAIL_SEGMENTS - 1).map((v, i) => ({
     p: [v.x, v.y, v.z] as V3,
-    r: 0.06 - (i / (TAIL_SEGMENTS - 1)) * 0.022,
+    r: 0.052 - (i / (TAIL_SEGMENTS - 1)) * 0.016,
   }))
 })()
 
 const mirror = (v: readonly number[], s: number): V3 => [v[0] * s, v[1], v[2]]
 
+/** 부드러운 차집합 (귀 안쪽 오목하게) */
+function smax(a: number, b: number, k: number) {
+  return -smin(-a, -b, k)
+}
+
+/** 귀 원판 + 오목한 안쪽. s = -1(왼쪽) / 1(오른쪽) */
+function sdEar(x: number, y: number, z: number, s: number) {
+  const E = SHAPE.ear
+  const cx = E.c[0] * s
+  // 귀 중심 기준으로 Y축 회전 (바깥쪽이 뒤로 젖혀지게)
+  const a = -E.yaw * s
+  const dx = x - cx
+  const dz = z - E.c[2]
+  const lx = Math.cos(a) * dx + Math.sin(a) * dz
+  const lz = -Math.sin(a) * dx + Math.cos(a) * dz
+  const ly = y - E.c[1]
+  const disc = sdEllipsoid(lx, ly, lz, [0, 0, 0], E.r)
+  const cup = sdEllipsoid(lx, ly, lz, SHAPE.earCup.c, SHAPE.earCup.r)
+  return smax(disc, -cup, SHAPE.earCup.k)
+}
+
 // ── 뼈대 ──
-export const BONES = ['root', 'body', 'head', 'armL', 'armR', 'legL', 'legR', 'tail'] as const
+export const BONES = [
+  'root',
+  'body',
+  'head',
+  'earL',
+  'earR',
+  'armL',
+  'armR',
+  'legL',
+  'legR',
+  'tail',
+] as const
 export type BoneName = (typeof BONES)[number]
 
 /** 바인드 자세에서 각 뼈의 월드 위치 (관절 위치) */
 const JOINT: Record<BoneName, V3> = {
   root: [0, 0, 0],
-  body: [0, 0.55, 0],
-  head: [0, 0.95, 0],
-  armL: [-0.27, 0.86, 0],
-  armR: [0.27, 0.86, 0],
-  legL: [-0.15, 0.38, 0],
-  legR: [0.15, 0.38, 0],
-  tail: [0, 0.42, -0.22],
+  body: [0, 0.3, 0],
+  head: [0, 0.62, 0],
+  earL: [-0.56, 1.06, -0.02],
+  earR: [0.56, 1.06, -0.02],
+  armL: [-0.19, 0.5, 0.01],
+  armR: [0.19, 0.5, 0.01],
+  legL: [-0.12, 0.2, 0],
+  legR: [0.12, 0.2, 0],
+  tail: [0, 0.26, -0.17],
 }
 const PARENT: Record<BoneName, BoneName | null> = {
   root: null,
   body: 'root',
   head: 'body',
+  earL: 'head',
+  earR: 'head',
   armL: 'body',
   armR: 'body',
   legL: 'root',
@@ -92,20 +120,21 @@ const PARENT: Record<BoneName, BoneName | null> = {
 type Parts = {
   body: number
   head: number
+  earL: number
+  earR: number
   armL: number
   armR: number
   legL: number
   legR: number
   tail: number
-  cloth: number
 }
 
 function parts(x: number, y: number, z: number): Parts {
   const S = SHAPE
   let head = sdEllipsoid(x, y, z, S.head.c, S.head.r)
-  head = smin(head, sdEllipsoid(x, y, z, S.muzzle.c, S.muzzle.r), S.muzzle.k)
-  head = smin(head, sdEllipsoid(x, y, z, mirror(S.ear.c, -1), S.ear.r), S.ear.k)
-  head = smin(head, sdEllipsoid(x, y, z, S.ear.c, S.ear.r), S.ear.k)
+  head = smin(head, sdEllipsoid(x, y, z, S.cheeks.c, S.cheeks.r), S.cheeks.k)
+  head = smin(head, sdRoundCone(x, y, z, S.tuft.a, S.tuft.b, S.tuft.ra, S.tuft.rb), S.tuft.k)
+  head = Math.min(head, sdRoundCone(x, y, z, S.tuftTip.a, S.tuftTip.b, S.tuftTip.ra, S.tuftTip.rb))
 
   const arm = (s: number) =>
     sdRoundCone(x, y, z, mirror(S.arm.a, s), mirror(S.arm.b, s), S.arm.ra, S.arm.rb)
@@ -121,52 +150,43 @@ function parts(x: number, y: number, z: number): Parts {
     tail = Math.min(tail, sdRoundCone(x, y, z, TAIL[i].p, TAIL[i + 1].p, TAIL[i].r, TAIL[i + 1].r))
   }
 
-  const hat = smin(
-    sdRoundCone(x, y, z, S.hat.a, S.hat.b, S.hat.ra, S.hat.rb),
-    Math.min(
-      sdTorus(x, y, z, S.hatTrim.c, S.hatTrim.major, S.hatTrim.minor),
-      sdSphere(x, y, z, S.pompom.c, S.pompom.r),
-    ),
-    S.blend.trim,
-  )
-  const scarf = Math.min(
-    sdTorus(x, y, z, S.scarf.c, S.scarf.major, S.scarf.minor),
-    sdEllipsoid(x, y, z, S.scarfFlap.c, S.scarfFlap.r),
-  )
-
   return {
-    body: sdEllipsoid(x, y, z, S.torso.c, S.torso.r),
-    head: Math.min(head, hat),
+    body: sdEllipsoid(x, y, z, S.body.c, S.body.r),
+    head,
+    earL: sdEar(x, y, z, -1),
+    earR: sdEar(x, y, z, 1),
     armL: arm(-1),
     armR: arm(1),
     legL: leg(-1),
     legR: leg(1),
     tail,
-    cloth: scarf,
   }
 }
 
 export function monsoongSdf(x: number, y: number, z: number) {
   const p = parts(x, y, z)
   const B = SHAPE.blend
-  let s = smin(p.body, p.head, B.neck)
+  let head = smin(p.head, p.earL, SHAPE.ear.k)
+  head = smin(head, p.earR, SHAPE.ear.k)
+  let s = smin(p.body, head, B.neck)
   s = smin(s, p.armL, B.arm)
   s = smin(s, p.armR, B.arm)
   s = smin(s, p.legL, B.leg)
   s = smin(s, p.legR, B.leg)
   s = smin(s, p.tail, B.tail)
-  s = smin(s, p.cloth, B.cloth)
   return s
 }
 
 // ── 스키닝 가중치 ──
-const SKIN_SOFTNESS = 0.035
+const SKIN_SOFTNESS = 0.03
 
 function boneAffinity(p: Parts) {
   return [
     Infinity, // root — 직접 붙는 정점 없음
-    Math.min(p.body, p.cloth),
+    p.body,
     p.head,
+    p.earL,
+    p.earR,
     p.armL,
     p.armR,
     p.legL,
@@ -183,8 +203,8 @@ export function getMonsoongGeometry() {
   const t0 = performance.now()
   const { positions, normals, indices } = polygonize(
     monsoongSdf,
-    { min: [-0.62, -0.06, -0.82], max: [0.62, 2.4, 0.58] },
-    0.02,
+    { min: [-1.04, -0.05, -0.5], max: [1.04, 1.82, 0.66] },
+    0.018,
   )
 
   const count = positions.length / 3
@@ -243,7 +263,7 @@ export function createMonsoongBones() {
   return { bones, list: BONES.map((n) => bones[n]) }
 }
 
-/** 표면 위 한 점 찾기 (눈 붙일 위치) — 앞쪽(+z)에서 안쪽으로 광선 진행 */
+/** 표면 위 한 점과 그 점의 법선 (눈 붙일 위치) — 앞쪽(+z)에서 안쪽으로 광선 진행 */
 export function surfacePointFront(x: number, y: number) {
   let z = 1
   for (let i = 0; i < 80; i++) {
@@ -251,7 +271,13 @@ export function surfacePointFront(x: number, y: number) {
     if (d < 0.0005) break
     z -= d
   }
-  return new Vector3(x, y, z)
+  const e = 0.002
+  const n = new Vector3(
+    monsoongSdf(x + e, y, z) - monsoongSdf(x - e, y, z),
+    monsoongSdf(x, y + e, z) - monsoongSdf(x, y - e, z),
+    monsoongSdf(x, y, z + e) - monsoongSdf(x, y, z - e),
+  ).normalize()
+  return { point: new Vector3(x, y, z), normal: n }
 }
 
 export function jointPosition(name: BoneName) {
