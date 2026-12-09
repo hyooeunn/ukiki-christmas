@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { CAKE_INGREDIENTS, type CakeResult } from './cake'
 import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
 
 export type Phase = 'morning' | 'shopping' | 'cake' | 'decorate' | 'party' | 'ending'
@@ -38,6 +39,10 @@ type GameState = {
   checkoutOpen: boolean
   shoppingDone: boolean
 
+  /** 🍰 케이크 만들기 화면 */
+  cakeOpen: boolean
+  cake: CakeResult | null
+
   setPhase: (phase: Phase) => void
   advanceTime: (minutes: number) => void
   /** 개발용: 시각을 직접 바꾸기 */
@@ -64,11 +69,15 @@ type GameState = {
   closeCheckout: () => void
   /** 계산하기. 성공하면 true */
   checkout: () => boolean
+
+  openCake: () => void
+  closeCake: () => void
+  finishCake: (result: CakeResult) => void
 }
 
 /** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
-export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen'>) =>
-  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen
+export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen'>) =>
+  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen
 
 export const DAY_START = 9 * 60
 export const PARTY_TIME = 19 * 60
@@ -91,6 +100,9 @@ export const useGame = create<GameState>((set, get) => ({
   shopOpen: null,
   checkoutOpen: false,
   shoppingDone: false,
+
+  cakeOpen: false,
+  cake: null,
 
   setPhase: (phase) => set({ phase }),
   advanceTime: (m) => set((s) => ({ minutes: Math.min(s.minutes + m, PARTY_TIME) })),
@@ -163,6 +175,18 @@ export const useGame = create<GameState>((set, get) => ({
     })
     return true
   },
+
+  openCake: () => set({ cakeOpen: true }),
+  closeCake: () => set({ cakeOpen: false }),
+  finishCake: (cake) =>
+    set((s) => ({
+      cake,
+      cakeOpen: false,
+      phase: 'decorate',
+      // 케이크에 쓴 재료는 머리 위에서 내려놔요
+      inventory: s.inventory.filter((id) => !CAKE_INGREDIENTS.includes(id)),
+      minutes: Math.min(s.minutes + 120, PARTY_TIME),
+    })),
 }))
 
 export function formatClock(minutes: number) {

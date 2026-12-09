@@ -99,7 +99,12 @@ export function House() {
         label="케이크 만들기"
         position={[7.2, 0, 2]}
         radius={1.8}
-        onInteract={() => toast('🍰 재료가 없어! 먼저 장을 보자')}
+        onInteract={() => {
+          const g = useGame.getState()
+          if (g.cake) return toast('🍰 케이크는 식탁 위에 있어! 이제 트리를 꾸미자')
+          if (!g.shoppingDone) return toast('🛒 재료가 없어! 먼저 마트에서 장을 보자')
+          g.openCake()
+        }}
       />
     </group>
   )
