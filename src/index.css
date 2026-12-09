@@ -1134,3 +1134,24 @@ kbd {
     transform: scale(1.4);
   }
 }
+
+/* 🎄 오너먼트 색 고르기 */
+.ornament-palette {
+  display: flex;
+  gap: 8px;
+}
+.ornament-swatch {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fffaf3;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(110, 70, 40, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.ornament-swatch.on {
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 3px #d65a4f,
+    0 2px 5px rgba(110, 70, 40, 0.25);
+}
