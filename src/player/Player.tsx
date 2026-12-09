@@ -7,6 +7,8 @@ import { Controls, type ControlName } from '../game/controls'
 import { useGame } from '../game/store'
 import { lampBulbMaterial } from '../world/timeOfDay'
 import { Monsoong, type MotionState } from './Monsoong'
+import { intro } from './introState'
+import { SpawnPoof } from './SpawnPoof'
 
 const WALK_SPEED = 4
 const RUN_SPEED = 7
@@ -70,8 +72,8 @@ export function Player() {
       0,
       Number(keys.back) - Number(keys.forward),
     )
-    // 폰을 보는 동안은 멈춰 있기
-    if (useGame.getState().phoneOpen) dir.set(0, 0, 0)
+    // 폰을 보는 동안, 등장 연출 중에는 멈춰 있기
+    if (useGame.getState().phoneOpen || intro.playing) dir.set(0, 0, 0)
     const moving = dir.lengthSq() > 0
     if (moving) dir.normalize()
 
@@ -131,9 +133,12 @@ export function Player() {
     >
       {/* 캡슐 중심이 0.8 높이 → 발바닥이 원점, 큰 머리와 귀를 감싸는 굵기 */}
       <CapsuleCollider args={[0.3, 0.5]} position={[0, 0.8, 0]} />
-      <group ref={visual}>
-        <Monsoong motion={motion} />
-      </group>
+      {/* 💨 펑! 연기 7개와 함께 등장 */}
+      <SpawnPoof>
+        <group ref={visual}>
+          <Monsoong motion={motion} />
+        </group>
+      </SpawnPoof>
       {/* 밤에 몽숭이가 어둠에 묻히지 않게 비춰 주는 은은한 빛 */}
       <NightGlow />
     </RigidBody>

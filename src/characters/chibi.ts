@@ -5,9 +5,8 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
-  MeshBasicMaterial,
   MeshPhysicalMaterial,
-  Quaternion,
+  Matrix4,
   SphereGeometry,
   Uint16BufferAttribute,
   Vector3,
@@ -203,17 +202,68 @@ export function createBones(spec: CharacterSpec) {
 }
 
 // ── 단추 눈 ──
-const Z = new Vector3(0, 0, 1)
+const UP = new Vector3(0, 1, 0)
 const eyeSphere = new SphereGeometry(1, 32, 20)
-const shineMat = new MeshBasicMaterial({ color: '#fffaf2' })
+/**
+ * 펠트 눈 재질 — 천을 오려 붙인 것처럼 무광 + 털 결,
+ * 가장자리(비스듬히 보이는 곳)는 노이즈로 살짝 뜯어내서 털처럼 보송하게.
+ */
+const FELT_EYE_GLSL = /* glsl */ `
+varying vec3 vEyePos;
+float eyeHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float eyeNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(eyeHash(i), eyeHash(i + vec3(1, 0, 0)), f.x), mix(eyeHash(i + vec3(0, 1, 0)), eyeHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(eyeHash(i + vec3(0, 0, 1)), eyeHash(i + vec3(1, 0, 1)), f.x), mix(eyeHash(i + vec3(0, 1, 1)), eyeHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z
+  );
+}
+`
 const eyeMats = new Map<string, MeshPhysicalMaterial>()
-function eyeMaterial(color: string) {
+function feltEyeMaterial(color: string) {
   let m = eyeMats.get(color)
-  if (!m) {
-    // 너무 번들거리지 않게: 은은한 광택만
-    m = new MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 })
-    eyeMats.set(color, m)
+  if (m) return m
+  m = new MeshPhysicalMaterial({
+    color,
+    roughness: 1,
+    sheen: 0.6,
+    sheenRoughness: 0.7,
+    sheenColor: new Color(color).lerp(new Color('#ffffff'), 0.35),
+  })
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEyePos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEyePos = position;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FELT_EYE_GLSL}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb *= 0.93 + (eyeNoise(vEyePos * 22.0) - 0.5) * 0.14;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          // 가장자리: 비스듬할수록 털처럼 뜯겨 나가요
+          float facing = abs(dot(normal, normalize(vViewPosition)));
+          float ragged = eyeNoise(vEyePos * 26.0) * 0.6 + eyeNoise(vEyePos * 60.0) * 0.4;
+          if (facing < 0.18 + ragged * 0.32) discard;
+          vec3 q = vEyePos * 30.0;
+          vec3 jitter = vec3(eyeNoise(q), eyeNoise(q + 11.1), eyeNoise(q + 29.7)) - 0.5;
+          normal = normalize(normal + jitter * 0.35);
+        }`,
+      )
   }
+  m.customProgramCacheKey = () => 'felt-eye'
+  eyeMats.set(color, m)
   return m
 }
 
@@ -233,7 +283,7 @@ function surfaceFront(sdf: SdfFn, x: number, y: number) {
   return { point: new Vector3(x, y, z), normal }
 }
 
-/** 머리 뼈에 붙일 눈 두 개 (표면 법선 방향으로 딱 붙어요). 하이라이트는 큰 것 하나만 */
+/** 머리 뼈에 붙일 펠트 눈 두 개 (표면 법선 방향으로 딱 붙어요). 하이라이트도 펠트 조각 하나 */
 export function makeEyes(spec: CharacterSpec) {
   const group = new Group()
   const head = new Vector3(...spec.bones.find((b) => b.name === 'head')!.joint)
@@ -243,16 +293,21 @@ export function makeEyes(spec: CharacterSpec) {
     const { point, normal } = surfaceFront(spec.sdf, s * x, y)
     const eye = new Group()
     eye.position.copy(point).sub(head).addScaledVector(normal, -depth * 0.3)
-    eye.quaternion.copy(new Quaternion().setFromUnitVectors(Z, normal))
+    // 눈이 표면을 보되 위쪽은 항상 위로 (두 눈 하이라이트 방향이 같게)
+    const ex = new Vector3().crossVectors(UP, normal).normalize()
+    const ey = new Vector3().crossVectors(normal, ex)
+    eye.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(ex, ey, normal))
 
-    const ball = new Mesh(eyeSphere, eyeMaterial(color))
+    const ball = new Mesh(eyeSphere, feltEyeMaterial(color))
     ball.scale.set(w, h, depth)
     ball.rotation.z = -s * tilt
     // 빛은 한쪽에서 오니까 두 눈 모두 같은 쪽(오른쪽 위)에 하이라이트
     const r = w * shine
-    const hl = new Mesh(eyeSphere, shineMat)
-    hl.scale.set(r, r, r * 0.45)
-    hl.position.set(w * 0.32, h * 0.36, depth * 0.82)
+    const hl = new Mesh(eyeSphere, feltEyeMaterial('#fffaf2'))
+    hl.scale.set(r, r, r * 0.6)
+    // 화면에서 봤을 때 두 눈 모두 같은 자리(오른쪽 위)에 오도록, 월드 기준 오프셋을 눈 좌표로 바꿔서 배치
+    const local = new Vector3(w * 0.32, h * 0.36, 0).applyQuaternion(eye.quaternion.clone().invert())
+    hl.position.set(local.x, local.y, depth * 0.82)
     eye.add(ball, hl)
     group.add(eye)
   }

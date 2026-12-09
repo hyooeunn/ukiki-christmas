@@ -35,11 +35,18 @@ float feltNoise(vec3 x) {
 
 const cache = new Map<string, MeshPhysicalMaterial>()
 
-export function getFelt(color: string, { fuzz = 1, grain = 1, vertexColors = false }: FeltOptions = {}) {
+export function getFelt(color: string, options: FeltOptions = {}) {
+  const { fuzz = 1, grain = 1, vertexColors = false } = options
   const key = `${color}|${fuzz}|${grain}|${vertexColors}`
   const hit = cache.get(key)
   if (hit) return hit
+  const material = createFelt(color, options)
+  cache.set(key, material)
+  return material
+}
 
+/** 공유하지 않는 새 펠트 재질 (투명도처럼 따로 바꿀 게 있을 때) */
+export function createFelt(color: string, { fuzz = 1, grain = 1, vertexColors = false }: FeltOptions = {}) {
   const base = new Color(color)
   const sheen = base.clone().lerp(new Color('#ffffff'), 0.55)
   const material = new MeshPhysicalMaterial({
@@ -80,6 +87,5 @@ export function getFelt(color: string, { fuzz = 1, grain = 1, vertexColors = fal
       )
   }
   material.customProgramCacheKey = () => `felt-${fuzz}-${grain}-${vertexColors}`
-  cache.set(key, material)
   return material
 }
