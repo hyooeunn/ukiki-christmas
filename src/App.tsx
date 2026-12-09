@@ -2,11 +2,15 @@ import { KeyboardControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO } from '@react-three/postprocessing'
 import { Physics } from '@react-three/rapier'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
+import { useGame } from './game/store'
 import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
+import { CakeGame } from './cake/CakeGame'
+import { TableCake } from './cake/TableCake'
+import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
 import { Shop } from './ui/Shop'
 import { HouseDecor } from './world/decor/HouseDecor'
@@ -20,10 +24,23 @@ import { Snow } from './world/Snow'
 
 export default function App() {
   if (new URLSearchParams(location.search).has('viewer')) return <ModelViewer />
+  return <Game />
+}
+
+function Game() {
+  // 케이크 만들기 화면이 열려 있으면 큰 맵은 잠깐 멈춰요 (가볍게)
+  const cakeOpen = useGame((s) => s.cakeOpen)
+
+  // 첫 화면이 뜨고 나서 상품 메쉬를 미리 만들어 둬요
+  useEffect(() => {
+    const t = setTimeout(preloadItems, 2500)
+    return () => clearTimeout(t)
+  }, [])
 
   return (
     <KeyboardControls map={keyMap}>
       <Canvas
+        frameloop={cakeOpen ? 'never' : 'always'}
         shadows="percentage"
         dpr={[1, 2]}
         camera={{ fov: 40, near: 0.1, far: 120, position: [-6, 11, 11] }}
@@ -39,6 +56,7 @@ export default function App() {
             <HouseDecor />
             <OutdoorDecor />
             <MartDecor />
+            <TableCake />
             <Player />
           </Physics>
         </Suspense>
@@ -50,6 +68,7 @@ export default function App() {
       </Canvas>
       <HUD />
       <Shop />
+      <CakeGame />
       <Phone />
     </KeyboardControls>
   )
