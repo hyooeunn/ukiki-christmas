@@ -1328,3 +1328,43 @@ kbd {
     transform: translateY(-8px);
   }
 }
+
+/* 🛒 이미 가진 상품 */
+.item-card.owned {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+.owned-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #7fb88e;
+  color: #fffaf3;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ⛄ 눈사람 꾸미기 */
+.snow-finds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+  margin-left: 12px;
+}
+.find-chip {
+  --c: #eaf2f8;
+  --r: 999px;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.topping-btn .emoji-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+.topping-btn span {
+  white-space: nowrap;
+}
