@@ -78,9 +78,9 @@ function make(id: ItemId, sdf: (x: number, y: number, z: number) => number, pain
 }
 
 // ───────────────────────────────── 🍓 딸기
-const SB = { y0: 0.02, h: 0.33, r: 0.155 }
-const profile = (t: number) => Math.pow(Math.sin((Math.PI / 2) * Math.pow(t, 0.6)), 0.9) * Math.sqrt(Math.max(1 - Math.pow(t, 6), 0))
-function berryBody(x: number, y: number, z: number) {
+export const SB = { y0: 0.02, h: 0.33, r: 0.155 }
+export const profile = (t: number) => Math.pow(Math.sin((Math.PI / 2) * Math.pow(t, 0.6)), 0.9) * Math.sqrt(Math.max(1 - Math.pow(t, 6), 0))
+export function berryBody(x: number, y: number, z: number) {
   const rxz = Math.sqrt(x * x + z * z)
   const top = SB.y0 + SB.h
   if (y < SB.y0) return Math.sqrt(rxz * rxz + (SB.y0 - y) ** 2)
@@ -88,7 +88,7 @@ function berryBody(x: number, y: number, z: number) {
   return (rxz - SB.r * profile((y - SB.y0) / SB.h)) * 0.75
 }
 const LEAF_N = 6
-function berryLeaves(x: number, y: number, z: number) {
+export function berryLeaves(x: number, y: number, z: number) {
   let d = Infinity
   for (let i = 0; i < LEAF_N; i++) {
     const a = (i / LEAF_N) * Math.PI * 2
@@ -97,8 +97,8 @@ function berryLeaves(x: number, y: number, z: number) {
   }
   return d
 }
-const berryStem = (x: number, y: number, z: number) => sdRoundCone(x, y, z, [0, 0.34, 0], [0.03, 0.43, 0.005], 0.017, 0.013)
-const SEEDS: V3[] = (() => {
+export const berryStem = (x: number, y: number, z: number) => sdRoundCone(x, y, z, [0, 0.34, 0], [0.03, 0.43, 0.005], 0.017, 0.013)
+export const SEEDS: V3[] = (() => {
   const out: V3[] = []
   for (let row = 0; row < 5; row++) {
     const y = 0.07 + row * 0.052
