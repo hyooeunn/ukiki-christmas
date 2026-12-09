@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei'
 import { useEffect, useRef } from 'react'
-import { useGame } from '../game/store'
+import { isUiOpen, useGame } from '../game/store'
 
 type Props = {
   id: string
@@ -27,8 +27,8 @@ export function Interactable({
 }: Props) {
   const register = useGame((s) => s.register)
   const unregister = useGame((s) => s.unregister)
-  // 폰을 보는 동안은 말풍선을 숨겨요
-  const focused = useGame((s) => s.focusId === id && !s.phoneOpen)
+  // 패널을 보는 동안은 말풍선을 숨겨요
+  const focused = useGame((s) => s.focusId === id && !isUiOpen(s))
 
   // 콜백이 바뀌어도 다시 등록하지 않도록 ref로 들고 있기
   const handler = useRef(onInteract)

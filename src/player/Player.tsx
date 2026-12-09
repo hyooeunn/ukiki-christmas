@@ -4,8 +4,9 @@ import { CapsuleCollider, RigidBody, type RapierRigidBody } from '@react-three/r
 import { useEffect, useRef } from 'react'
 import { Group, PointLight, Vector3 } from 'three'
 import { Controls, type ControlName } from '../game/controls'
-import { useGame } from '../game/store'
+import { isUiOpen, useGame } from '../game/store'
 import { lampBulbMaterial } from '../world/timeOfDay'
+import { CarryStack } from './CarryStack'
 import { Monsoong, type MotionState } from './Monsoong'
 import { intro } from './introState'
 import { SpawnPoof } from './SpawnPoof'
@@ -72,8 +73,8 @@ export function Player() {
       0,
       Number(keys.back) - Number(keys.forward),
     )
-    // 폰을 보는 동안, 등장 연출 중에는 멈춰 있기
-    if (useGame.getState().phoneOpen || intro.playing) dir.set(0, 0, 0)
+    // 폰·진열대·계산대 패널을 보는 동안, 등장 연출 중에는 멈춰 있기
+    if (isUiOpen(useGame.getState()) || intro.playing) dir.set(0, 0, 0)
     const moving = dir.lengthSq() > 0
     if (moving) dir.normalize()
 
@@ -137,6 +138,8 @@ export function Player() {
       <SpawnPoof>
         <group ref={visual}>
           <Monsoong motion={motion} />
+          {/* 🧺 담은 물건이 머리 위에 쌓여요 */}
+          <CarryStack motion={motion} />
         </group>
       </SpawnPoof>
       {/* 밤에 몽숭이가 어둠에 묻히지 않게 비춰 주는 은은한 빛 */}

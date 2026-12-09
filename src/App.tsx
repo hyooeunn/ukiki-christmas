@@ -8,6 +8,7 @@ import { keyMap } from './game/controls'
 import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
 import { Phone } from './ui/Phone'
+import { Shop } from './ui/Shop'
 import { HouseDecor } from './world/decor/HouseDecor'
 import { MartDecor } from './world/decor/MartDecor'
 import { OutdoorDecor } from './world/decor/OutdoorDecor'
@@ -48,6 +49,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <HUD />
+      <Shop />
       <Phone />
     </KeyboardControls>
   )

@@ -71,8 +71,15 @@ export function Phone() {
         return
       }
       if (!useGame.getState().phoneOpen) return
-      if (e.code === 'Escape') closePhone()
-      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') replyRef.current()
+      // 폰이 맨 위에 떠 있을 땐 폰이 키를 쓰고, 뒤에 있는 패널은 무시하게 표시해요
+      if (e.code === 'Escape') {
+        e.preventDefault()
+        closePhone()
+      }
+      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault()
+        replyRef.current()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

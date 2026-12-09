@@ -67,7 +67,12 @@ export function Outdoor() {
         label="계산하기"
         position={[3.8, 0, -21.6]}
         radius={1.4}
-        onInteract={() => toast('🧾 아직 장바구니가 비어 있어!')}
+        onInteract={() => {
+          const g = useGame.getState()
+          if (g.shoppingDone) return toast('🛍️ 장보기는 끝났어! 집에 가서 케이크를 만들자')
+          if (g.basket.length === 0) return toast('🧺 아직 장바구니가 비어 있어!')
+          g.openCheckout()
+        }}
       />
     </group>
   )
@@ -94,7 +99,12 @@ function Shelf({
         label={`${label} 고르기`}
         position={[x, 0, z + 1.1]}
         radius={1.3}
-        onInteract={() => toast(`🛒 ${label} 진열대 — 장보기는 곧 만들어져요!`)}
+        onInteract={() => {
+          const g = useGame.getState()
+          if (!g.phoneRead) return toast('📱 먼저 단톡방을 확인하자 (Tab)')
+          if (g.shoppingDone) return toast('🛍️ 장보기는 끝났어! 집으로 가자')
+          g.openShop(kind)
+        }}
       />
     </>
   )

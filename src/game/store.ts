@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
 
 export type Phase = 'morning' | 'shopping' | 'cake' | 'decorate' | 'party' | 'ending'
 
@@ -28,6 +29,15 @@ type GameState = {
   /** 아침 단톡에 답장했는지 */
   phoneRead: boolean
 
+  /** 🛒 장바구니 (아직 계산 전) */
+  basket: ItemId[]
+  /** 계산해서 갖고 있는 물건 */
+  inventory: ItemId[]
+  /** 열려 있는 진열대 패널 */
+  shopOpen: ShelfKind | null
+  checkoutOpen: boolean
+  shoppingDone: boolean
+
   setPhase: (phase: Phase) => void
   advanceTime: (minutes: number) => void
   /** 개발용: 시각을 직접 바꾸기 */
@@ -45,7 +55,20 @@ type GameState = {
   closePhone: () => void
   togglePhone: () => void
   replyMorningChat: () => void
+
+  openShop: (kind: ShelfKind) => void
+  closeShop: () => void
+  /** 담기/빼기. 코인이 모자라면 false */
+  toggleBasket: (id: ItemId) => boolean
+  openCheckout: () => void
+  closeCheckout: () => void
+  /** 계산하기. 성공하면 true */
+  checkout: () => boolean
 }
+
+/** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
+export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen'>) =>
+  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen
 
 export const DAY_START = 9 * 60
 export const PARTY_TIME = 19 * 60
@@ -62,6 +85,12 @@ export const useGame = create<GameState>((set, get) => ({
 
   phoneOpen: false,
   phoneRead: false,
+
+  basket: [],
+  inventory: [],
+  shopOpen: null,
+  checkoutOpen: false,
+  shoppingDone: false,
 
   setPhase: (phase) => set({ phase }),
   advanceTime: (m) => set((s) => ({ minutes: Math.min(s.minutes + m, PARTY_TIME) })),
@@ -83,8 +112,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (get().focusId !== id) set({ focusId: id })
   },
   interact: () => {
-    const { focusId, interactables, phoneOpen } = get()
-    if (phoneOpen) return
+    const { focusId, interactables } = get()
+    if (isUiOpen(get())) return
     if (focusId) interactables[focusId]?.onInteract()
   },
 
@@ -102,6 +131,37 @@ export const useGame = create<GameState>((set, get) => ({
   replyMorningChat: () => {
     if (get().phoneRead) return
     set({ phoneRead: true, phase: 'shopping' })
+  },
+
+  openShop: (kind) => set({ shopOpen: kind }),
+  closeShop: () => set({ shopOpen: null }),
+  toggleBasket: (id) => {
+    const { basket, coins } = get()
+    if (basket.includes(id)) {
+      set({ basket: basket.filter((b) => b !== id) })
+      return true
+    }
+    if (totalPrice(basket) + ITEMS[id].price > coins) return false
+    set({ basket: [...basket, id] })
+    return true
+  },
+  openCheckout: () => set({ checkoutOpen: true }),
+  closeCheckout: () => set({ checkoutOpen: false }),
+  checkout: () => {
+    const { basket, coins, inventory, minutes } = get()
+    const total = totalPrice(basket)
+    if (basket.length === 0 || total > coins) return false
+    set({
+      coins: coins - total,
+      inventory: [...inventory, ...basket],
+      basket: [],
+      checkoutOpen: false,
+      shoppingDone: true,
+      phase: 'cake',
+      // 장보기에 2시간
+      minutes: Math.min(minutes + 120, PARTY_TIME),
+    })
+    return true
   },
 }))
 

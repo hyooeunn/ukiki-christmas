@@ -6,6 +6,9 @@ import type { CharacterSpec } from '../characters/chibi'
 import { FRIENDS } from '../characters/friends'
 import { monsoongSpec } from '../characters/monsoong'
 import { Felt } from '../world/soft'
+import type { ItemId } from '../game/items'
+import { ItemModel } from '../items/ItemModel'
+import { ITEM_HEIGHT } from '../items/itemShapes'
 
 const ALL: Record<string, CharacterSpec> = { monsoong: monsoongSpec, ...FRIENDS }
 const LINEUP = ['momo', 'gomi', 'monsoong', 'ppiyak', 'peng']
@@ -19,6 +22,8 @@ export function ModelViewer() {
   const params = new URLSearchParams(location.search)
   const char = params.get('char') ?? 'monsoong'
   if (params.has('portrait')) return <Portrait spec={ALL[char] ?? monsoongSpec} />
+  const item = params.get('item')
+  if (item) return <ItemIcon id={item as ItemId} />
   return <Viewer char={char} params={params} />
 }
 
@@ -39,6 +44,29 @@ function Portrait({ spec }: { spec: CharacterSpec }) {
       <directionalLight position={[1.5, 3, 5]} intensity={2.3} color="#fff1dc" />
       <directionalLight position={[-4, 3, -3]} intensity={0.9} color="#ffe9e0" />
       <Character spec={spec} motion={motion} />
+    </Canvas>
+  )
+}
+
+/**
+ * 상품 아이콘 — ?viewer&item=strawberry
+ * 배경이 투명해서 캡처하면 public/items/*.png 가 돼요.
+ */
+function ItemIcon({ id }: { id: ItemId }) {
+  const h = ITEM_HEIGHT[id] ?? 0.3
+  return (
+    <Canvas
+      camera={{ fov: 28, position: [0, 0.75, 1.25] }}
+      gl={{ alpha: true, preserveDrawingBuffer: true }}
+      onCreated={({ camera }) => camera.lookAt(0, h * 0.42, 0)}
+      style={{ background: 'transparent' }}
+    >
+      <hemisphereLight args={['#fff6ec', '#d9c9b8', 1.6]} />
+      <directionalLight position={[1.5, 3, 3]} intensity={2.2} color="#fff1dc" />
+      <directionalLight position={[-3, 2, -2]} intensity={0.8} color="#ffe9e0" />
+      <group rotation-y={-0.35}>
+        <ItemModel id={id} />
+      </group>
     </Canvas>
   )
 }
