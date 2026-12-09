@@ -15,6 +15,7 @@ import { TreeGame } from './tree/TreeGame'
 import { SnowmanGame } from './snowman/SnowmanGame'
 import { SnowmanYard } from './snowman/SnowmanYard'
 import { Title } from './ui/Title'
+import { GuideWorld } from './ui/Guide'
 import { ShadowTrim } from './world/ShadowTrim'
 import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
@@ -81,6 +82,7 @@ function Game() {
             <TableCake />
             <SnowJob />
             <SnowmanYard />
+            <GuideWorld />
             <Player />
           </Physics>
         </Suspense>

@@ -1368,3 +1368,37 @@ kbd {
 .topping-btn span {
   white-space: nowrap;
 }
+
+/* 🧭 길 찾기 */
+.guide-chip {
+  --c: #fff3cf;
+  --r: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  margin-top: 10px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7a5320;
+  animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.guide-chip.off {
+  --c: #f4ece2;
+  color: #9a7d66;
+  font-weight: 600;
+}
+.guide-chip b {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffc94a;
+  color: #5a3b10;
+}
+.guide-chip .next {
+  color: #a8875a;
+  font-size: 12px;
+}
+.guide-chip kbd {
+  font-size: 10px;
+}

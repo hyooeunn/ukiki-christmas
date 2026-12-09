@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatClock, useGame, type Phase } from '../game/store'
+import { GuideChip } from './Guide'
+import { useGuideKey } from './useGuideKey'
 
 const OBJECTIVE: Record<Phase, string> = {
   morning: '📱 단톡방을 확인하자 (Tab)',
@@ -40,6 +42,7 @@ export function HUD() {
   const phase = useGame((s) => s.phase)
   const toast = useGame((s) => s.toast)
   const treeDone = useGame((s) => s.tree !== null)
+  useGuideKey()
   const objective = phase === 'decorate' && treeDone ? '7시에 친구들이 와! 알바나 장보기로 마저 준비하자' : OBJECTIVE[phase]
 
   return (
@@ -49,6 +52,7 @@ export function HUD() {
           <span className="pompom" />
           <span className="label">오늘 할 일</span>
           {objective}
+          <GuideChip />
         </div>
         <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
           <span className="date">12월 25일 🎄</span>
@@ -80,6 +84,9 @@ export function HUD() {
         </span>
         <span>
           <kbd>Tab</kbd> 폰
+        </span>
+        <span>
+          <kbd>G</kbd> 길 찾기
         </span>
       </div>
     </div>

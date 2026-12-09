@@ -17,7 +17,7 @@ export type Interactable = {
 
 type Toast = { id: number; text: string }
 
-type GameState = {
+export type GameState = {
   phase: Phase
   /** 게임 속 시각(분). 540 = 오전 9:00 */
   minutes: number
@@ -55,6 +55,11 @@ type GameState = {
   tree: TreeResult | null
   /** 트리 전구 스위치 */
   treeLit: boolean
+
+  /** 🧭 길 찾기: 몇 번째 목적지를 가리키는지 (-1 = 꺼짐) */
+  guide: number
+  nextGuide: (count: number) => void
+  stopGuide: () => void
 
   /** ⛄ 눈사람: 굴려 쌓은 크기와 장식 */
   snowman: SnowmanState
@@ -153,6 +158,10 @@ export const useGame = create<GameState>((set, get) => ({
   treeOpen: false,
   tree: null,
   treeLit: false,
+
+  guide: -1,
+  nextGuide: (count) => set((s) => ({ guide: s.guide + 1 >= count ? -1 : s.guide + 1 })),
+  stopGuide: () => set({ guide: -1 }),
 
   snowman: { base: null, head: null, deco: null },
   rolling: null,
