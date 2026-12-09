@@ -43,11 +43,11 @@ export function HUD() {
   return (
     <div className="hud">
       <div className="hud-top">
-        <div className="card objective">
+        <div className="felt objective">
           <span className="label">오늘 할 일</span>
           {OBJECTIVE[phase]}
         </div>
-        <div className={`card clock${clock.changing ? ' ticking' : ''}`}>
+        <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
           <span className="date">12월 25일 🎄</span>
           <strong>{formatClock(clock.shown)}</strong>
           <span className="coins">🪙 {coins}</span>
@@ -55,7 +55,7 @@ export function HUD() {
       </div>
 
       {toast && (
-        <div key={toast.id} className="toast">
+        <div key={toast.id} className="felt toast">
           {toast.text}
         </div>
       )}

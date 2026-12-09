@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { FRIEND_BY_ID, MORNING_CHAT, MORNING_REPLY, type ChatMessage } from '../game/friendsData'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  FRIEND_BY_ID,
+  FRIENDS,
+  MORNING_CHAT,
+  MORNING_REPLY,
+  type ChatMessage,
+  type FriendId,
+} from '../game/friendsData'
 import { useGame } from '../game/store'
 
 const TYPING_MS = 850
@@ -84,51 +91,63 @@ export function Phone() {
   return (
     <>
       {!open && (
-        <button className="phone-badge" onClick={togglePhone} aria-label="폰 열기">
-          📱<kbd>Tab</kbd>
+        <button className="felt phone-badge" onClick={togglePhone} aria-label="단톡방 열기">
+          <span className="avatar">
+            <img src="/avatars/monsoong.png" alt="" />
+          </span>
+          <kbd>Tab</kbd>
           {!replied && <span className="dot" />}
         </button>
       )}
 
       {open && (
         <div className="phone-backdrop" onClick={closePhone}>
-          <div className="phone" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="단톡방">
-            <div className="phone-notch" />
-            <header className="phone-header">
-              <span className="title">🎄 크리스마스 파티방</span>
-              <span className="count">5</span>
-            </header>
+          <div className="felt phone" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="단톡방">
+            <span className="ear left" />
+            <span className="ear right" />
+            <div className="felt phone-screen">
+              <div className="phone-notch" />
+              <header className="phone-header">
+                <span className="faces">
+                  {FRIENDS.map((f) => (
+                    <Avatar key={f.id} id={f.id} />
+                  ))}
+                </span>
+                <span className="title">크리스마스 파티방</span>
+                <span className="count">5</span>
+              </header>
 
-            <div className="chat" ref={listRef}>
-              <div className="chat-date">12월 25일 크리스마스</div>
-              {messages.map((m, i) => (
-                <Bubble key={i} message={m} continued={i > 0 && messages[i - 1].from === m.from} />
-              ))}
-              {typing && nextFrom && nextFrom !== 'me' && (
-                <div className="msg left">
-                  <Avatar id={nextFrom} />
-                  <div className="body">
-                    <span className="name">{FRIEND_BY_ID[nextFrom].name}</span>
-                    <div className="bubble-text typing">
-                      <i />
-                      <i />
-                      <i />
+              <div className="chat" ref={listRef}>
+                <div className="chat-date">12월 25일 크리스마스 🎄</div>
+                {messages.map((m, i) => (
+                  <Bubble key={i} message={m} continued={i > 0 && messages[i - 1].from === m.from} />
+                ))}
+                {typing && nextFrom && nextFrom !== 'me' && (
+                  <div className="msg left">
+                    <Avatar id={nextFrom} />
+                    <div className="body">
+                      <span className="name">{FRIEND_BY_ID[nextFrom].name}</span>
+                      <div className="felt bubble-text typing" style={tint(nextFrom)}>
+                        <i />
+                        <i />
+                        <i />
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            <footer className="phone-footer">
-              {allShown && !replied ? (
-                <button className="reply" onClick={reply}>
-                  <span>{MORNING_REPLY.text}</span>
-                  <kbd>E</kbd>
-                </button>
-              ) : (
-                <div className="input-fake">{replied ? '다시 보려면 언제든 Tab!' : '메시지 도착 중…'}</div>
-              )}
-            </footer>
+              <footer className="phone-footer">
+                {allShown && !replied ? (
+                  <button className="felt reply" onClick={reply}>
+                    <span>{MORNING_REPLY.text}</span>
+                    <kbd>E</kbd>
+                  </button>
+                ) : (
+                  <div className="input-fake">{replied ? '언제든 Tab으로 다시 볼 수 있어' : '메시지 도착 중…'}</div>
+                )}
+              </footer>
+            </div>
           </div>
           <p className="phone-hint">
             <kbd>Tab</kbd> 또는 <kbd>Esc</kbd> 닫기
@@ -139,11 +158,15 @@ export function Phone() {
   )
 }
 
-function Avatar({ id }: { id: keyof typeof FRIEND_BY_ID }) {
-  const f = FRIEND_BY_ID[id]
+/** 친구 색으로 물든 펠트 */
+function tint(id: FriendId): CSSProperties {
+  return { '--c': FRIEND_BY_ID[id].color } as CSSProperties
+}
+
+function Avatar({ id }: { id: FriendId }) {
   return (
-    <span className="avatar" style={{ background: f.color }}>
-      {f.emoji}
+    <span className="avatar" style={tint(id)}>
+      <img src={`/avatars/${id}.png`} alt={FRIEND_BY_ID[id].name} />
     </span>
   )
 }
@@ -152,17 +175,19 @@ function Bubble({ message, continued }: { message: ChatMessage; continued: boole
   if (message.from === 'me') {
     return (
       <div className="msg right">
-        <div className="bubble-text">{message.text}</div>
+        <div className="felt bubble-text">{message.text}</div>
       </div>
     )
   }
   const f = FRIEND_BY_ID[message.from]
   return (
-    <div className={`msg left${continued ? ' continued' : ''}`}>
+    <div className="msg left">
       {continued ? <span className="avatar ghost" /> : <Avatar id={f.id} />}
       <div className="body">
         {!continued && <span className="name">{f.name}</span>}
-        <div className="bubble-text">{message.text}</div>
+        <div className="felt bubble-text" style={tint(f.id)}>
+          {message.text}
+        </div>
       </div>
     </div>
   )

@@ -1,12 +1,32 @@
+/*
+ * 🧶 펠트 UI — 게임 속 인형 세계와 같은 재료로 만든 UI.
+ * 검은 테두리 대신: 천 결(노이즈) + 바느질 스티치 + 폭신한 그림자.
+ */
 :root {
-  --ink: #3d2a20;
-  --paper: #fffaf3;
-  --red: #e0393e;
-  --green: #2f8f5b;
+  --text: #5b3f2e;
+  --text-soft: #9a7a63;
+  --cream: #fbf1e3;
+  --cream-2: #f1dfc8;
+  --brown: #a8724c;
+  --brown-deep: #8c5c3c;
+  --red: #d65a4f;
+  --green: #5d9a6c;
+  --stitch-dark: rgba(128, 90, 62, 0.42);
+  --stitch-light: rgba(255, 248, 238, 0.85);
+
+  /* 펠트 천 결 */
+  --felt-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .14 .28 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --felt-fluff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .22 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* 폭신한 그림자: 바깥은 부드럽게, 안쪽은 위가 밝고 아래가 살짝 어둡게 */
+  --puff:
+    0 8px 18px rgba(92, 58, 34, 0.2), 0 2px 4px rgba(92, 58, 34, 0.14),
+    inset 0 2px 1px rgba(255, 255, 255, 0.5), inset 0 -4px 8px rgba(110, 70, 40, 0.14);
+
   font-family:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Noto Sans KR', sans-serif;
-  color: var(--ink);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -21,12 +41,38 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #cfe4f3;
+  background: #dfeaf3;
 }
 
 canvas {
   display: block;
   outline: none;
+}
+
+/* ── 펠트 조각 공통 ──
+ * --c: 천 색, --r: 둥글기, --stitch: 바느질 색
+ */
+.felt {
+  --c: var(--cream);
+  --r: 20px;
+  --stitch: var(--stitch-dark);
+  position: relative;
+  border-radius: var(--r);
+  background-color: var(--c);
+  background-image: var(--felt-grain), var(--felt-fluff);
+  box-shadow: var(--puff);
+}
+.felt::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed var(--stitch);
+  border-radius: calc(var(--r) - 5px);
+  pointer-events: none;
+}
+.felt.dark {
+  --stitch: var(--stitch-light);
+  color: #fffaf3;
 }
 
 /* ── HUD ── */
@@ -44,206 +90,232 @@ canvas {
   gap: 12px;
 }
 
-.card {
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 var(--ink);
-  padding: 10px 16px;
+/* 오늘 할 일: 단추로 꿰매 붙인 크림색 천 태그 */
+.objective {
+  --r: 18px;
+  padding: 14px 20px 14px 40px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
+  transform: rotate(-1.2deg);
 }
-
+.objective::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 50%, rgba(80, 30, 20, 0.55) 1.6px, transparent 2px),
+    radial-gradient(circle at 65% 50%, rgba(80, 30, 20, 0.55) 1.6px, transparent 2px), var(--red);
+  box-shadow:
+    0 2px 3px rgba(92, 58, 34, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
 .objective .label {
   display: block;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--red);
   margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red);
 }
 
+/* 시계: 초록 펠트에 하얀 스티치 */
 .clock {
+  --c: var(--green);
+  --r: 22px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
+  padding: 12px 20px;
+  font-weight: 700;
+  transform: rotate(1deg);
 }
-
 .clock .date {
   font-size: 12px;
-  color: var(--green);
-  font-weight: 700;
+  opacity: 0.9;
 }
-
 .clock strong {
-  font-size: 22px;
+  font-size: 24px;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
 }
-
+.clock .coins {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
 .clock.ticking strong {
-  color: var(--red);
+  color: #ffe6a8;
   animation: tick 0.3s ease-in-out infinite alternate;
 }
-
 @keyframes tick {
   to {
     transform: scale(1.08);
   }
 }
 
-.clock .coins {
-  font-size: 14px;
-}
-
+/* 알림: 크림 천 리본 */
 .toast {
+  --r: 999px;
   position: absolute;
   left: 50%;
-  bottom: 84px;
-  transform: translateX(-50%);
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 0 4px 0 var(--ink);
-  padding: 12px 22px;
+  bottom: 86px;
+  padding: 14px 26px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
-  animation: pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateX(-50%);
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px) scale(0.9);
+    transform: translate(-50%, 14px) scale(0.88);
   }
 }
 
+/* 조작 안내 */
 .help {
   position: absolute;
   left: 20px;
-  bottom: 20px;
+  bottom: 22px;
   display: flex;
+  align-items: center;
   gap: 14px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  opacity: 0.85;
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(255, 250, 243, 0.8);
 }
 
+/* 키캡: 폭신한 펠트 단추 */
 kbd {
-  display: inline-block;
-  min-width: 22px;
-  padding: 2px 6px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
   margin-right: 3px;
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  background: var(--paper);
+  border-radius: 8px;
+  background-color: var(--cream);
+  background-image: var(--felt-grain);
+  box-shadow:
+    0 3px 0 #e2c9ad,
+    0 4px 6px rgba(92, 58, 34, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  color: var(--text);
   font-family: inherit;
   font-size: 12px;
-  text-align: center;
+  font-weight: 800;
+  text-shadow: none;
 }
 
-/* ── 3D 위 말풍선 ── */
+/* ── 3D 위 상호작용 말풍선 ── */
 .bubble {
+  --r: 999px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px 6px 6px;
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 0 3px 0 var(--ink);
+  padding: 7px 16px 7px 7px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
   user-select: none;
-  animation: bounce-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: bounce-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
 .bubble .key {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--red);
+  background-color: var(--red);
+  background-image: var(--felt-grain);
+  box-shadow:
+    inset 0 0 0 3px var(--red),
+    inset 0 0 0 4.5px rgba(255, 240, 230, 0.75),
+    inset 0 -2px 3px rgba(80, 20, 10, 0.25);
   color: white;
   font-size: 13px;
 }
-
 @keyframes bounce-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.8);
+    transform: translateY(10px) scale(0.75);
   }
 }
 
-
-/* ── 캐릭터 뷰어 (?viewer) ── */
-.viewer-toggle {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  padding: 10px 22px;
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: 0 4px 0 var(--ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* ── 📱 단톡방 ── */
+/* ── 📱 폰 배지 (몽숭이 얼굴 단추) ── */
 .phone-badge {
+  --c: var(--brown);
+  --r: 50%;
+  --stitch: var(--stitch-light);
   position: fixed;
-  right: 20px;
-  bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 8px 14px;
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: 0 4px 0 var(--ink);
-  font: inherit;
-  font-size: 20px;
+  z-index: 50;
+  right: 22px;
+  bottom: 22px;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  padding: 0;
+  border: none;
   cursor: pointer;
+  transition: transform 0.15s;
+}
+.phone-badge:hover {
+  transform: scale(1.06) rotate(-4deg);
+}
+.phone-badge .avatar {
+  width: 58px;
+  height: 58px;
+  --c: #f3d2b3;
 }
 .phone-badge kbd {
-  margin: 0;
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .phone-badge .dot {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 16px;
-  height: 16px;
-  border: 2.5px solid var(--ink);
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: var(--red);
+  background-color: var(--red);
+  background-image: var(--felt-grain);
+  box-shadow:
+    0 2px 4px rgba(92, 58, 34, 0.3),
+    inset 0 0 0 2px var(--red),
+    inset 0 0 0 3.5px rgba(255, 240, 230, 0.8);
   animation: ping 1.2s ease-in-out infinite;
 }
 @keyframes ping {
   50% {
-    transform: scale(1.25);
+    transform: scale(1.2);
   }
 }
 
+/* ── 📱 단톡방: 몽숭이 귀가 달린 펠트 폰 ── */
 .phone-backdrop {
   position: fixed;
   inset: 0;
+  z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: rgba(61, 42, 32, 0.28);
-  backdrop-filter: blur(2px);
-  animation: fade-in 0.2s ease-out;
+  gap: 16px;
+  background: radial-gradient(ellipse at center, rgba(255, 236, 214, 0.25), rgba(70, 44, 28, 0.35));
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.25s ease-out;
 }
 @keyframes fade-in {
   from {
@@ -252,48 +324,97 @@ kbd {
 }
 
 .phone {
-  position: relative;
+  --c: var(--brown);
+  --r: 48px;
+  --stitch: var(--stitch-light);
   display: flex;
   flex-direction: column;
-  width: min(360px, 92vw);
-  height: min(600px, 80vh);
-  padding: 14px 10px 10px;
-  border: 3px solid var(--ink);
-  border-radius: 44px;
-  background: #fff4e8;
-  box-shadow:
-    0 8px 0 var(--ink),
-    inset 0 0 0 6px #f3dcc6;
-  animation: phone-up 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: min(370px, 92vw);
+  height: min(620px, 80vh);
+  padding: 22px 16px 16px;
+  animation: phone-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes phone-up {
   from {
-    transform: translateY(40px) rotate(-3deg) scale(0.9);
+    transform: translateY(60px) rotate(-4deg) scale(0.88);
     opacity: 0;
   }
 }
-.phone-notch {
+/* 몽숭이 귀 */
+.phone .ear {
+  position: absolute;
+  top: 34px;
   width: 86px;
-  height: 18px;
-  margin: 0 auto 8px;
+  height: 86px;
+  border-radius: 50%;
+  background-color: var(--brown);
+  background-image: var(--felt-grain), var(--felt-fluff);
+  box-shadow: var(--puff);
+  z-index: -1;
+}
+.phone .ear::after {
+  content: '';
+  position: absolute;
+  inset: 17px;
+  border-radius: 50%;
+  background-color: #f3d2b3;
+  background-image: var(--felt-grain);
+  box-shadow: inset 0 3px 6px rgba(110, 70, 40, 0.22);
+}
+.phone .ear.left {
+  left: -44px;
+}
+.phone .ear.right {
+  right: -44px;
+}
+
+.phone-screen {
+  --c: var(--cream);
+  --r: 34px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 8px 10px;
+  box-shadow:
+    inset 0 4px 10px rgba(110, 70, 40, 0.22),
+    inset 0 -2px 2px rgba(255, 255, 255, 0.4);
+}
+.phone-notch {
+  width: 70px;
+  height: 14px;
+  margin: 2px auto 6px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--brown-deep);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25);
 }
 .phone-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px 12px;
-  border-bottom: 2px dashed #e5c9ae;
+  gap: 10px;
+  padding: 6px 12px 12px;
+  border-bottom: 2px dashed var(--stitch-dark);
+}
+.phone-header .faces {
+  display: flex;
+}
+.phone-header .faces .avatar {
+  width: 30px;
+  height: 30px;
+  margin-left: -9px;
+  box-shadow: 0 0 0 2px var(--cream);
+}
+.phone-header .faces .avatar:first-child {
+  margin-left: 0;
 }
 .phone-header .title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
 }
 .phone-header .count {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  color: #a98b74;
+  color: var(--text-soft);
 }
 
 .chat {
@@ -301,17 +422,17 @@ kbd {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 10px;
+  gap: 7px;
+  padding: 12px 8px;
   scrollbar-width: none;
 }
 .chat-date {
   align-self: center;
   margin-bottom: 6px;
-  padding: 3px 12px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: #f1dcc6;
-  color: #8f7360;
+  background: var(--cream-2);
+  color: var(--text-soft);
   font-size: 11px;
   font-weight: 700;
 }
@@ -319,10 +440,7 @@ kbd {
 .msg {
   display: flex;
   gap: 8px;
-  animation: bubble-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.msg.continued {
-  margin-top: -2px;
+  animation: bubble-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .msg.right {
   justify-content: flex-end;
@@ -330,22 +448,37 @@ kbd {
 @keyframes bubble-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.92);
+    transform: translateY(10px) scale(0.9);
   }
 }
+
+/* 프로필: 실제 3D 캐릭터 얼굴을 동그란 천 액자에 */
 .avatar {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  font-size: 22px;
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--c, var(--cream-2));
+  background-image: var(--felt-grain);
+  box-shadow:
+    0 3px 6px rgba(92, 58, 34, 0.2),
+    inset 0 -3px 5px rgba(110, 70, 40, 0.15);
+}
+.avatar img {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 210%;
+  /* 초상화에서 얼굴(눈 높이 ≈ 58%)이 원 가운데 오도록 */
+  transform: translate(-50%, -34%);
 }
 .avatar.ghost {
   visibility: hidden;
 }
+
 .msg .body {
   display: flex;
   flex-direction: column;
@@ -353,36 +486,48 @@ kbd {
   min-width: 0;
 }
 .msg .name {
+  padding-left: 4px;
   font-size: 12px;
-  font-weight: 700;
-  color: #8f7360;
+  font-weight: 800;
+  color: var(--text-soft);
 }
+
+/* 말풍선: 친구 색 펠트 패치 */
 .bubble-text {
-  max-width: 230px;
-  padding: 9px 13px;
-  border: 2px solid var(--ink);
-  border-radius: 4px 18px 18px 18px;
-  background: #ffffff;
+  --r: 18px;
+  max-width: 228px;
+  padding: 11px 15px;
+  border-radius: 6px var(--r) var(--r) var(--r);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.45;
   word-break: keep-all;
 }
-.msg.right .bubble-text {
-  border-radius: 18px 4px 18px 18px;
-  background: var(--green);
-  color: white;
+.bubble-text::after {
+  border-radius: 3px calc(var(--r) - 5px) calc(var(--r) - 5px) calc(var(--r) - 5px);
 }
+.msg.right .bubble-text {
+  --c: var(--green);
+  --stitch: var(--stitch-light);
+  border-radius: var(--r) 6px var(--r) var(--r);
+  color: #fffaf3;
+}
+.msg.right .bubble-text::after {
+  border-radius: calc(var(--r) - 5px) 3px calc(var(--r) - 5px) calc(var(--r) - 5px);
+}
+
+/* 입력 중: 방울 세 개 */
 .bubble-text.typing {
   display: flex;
-  gap: 4px;
-  padding: 13px 14px;
+  gap: 5px;
+  padding: 14px 16px;
 }
 .bubble-text.typing i {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #c4a991;
+  background: #c9a88d;
+  box-shadow: inset 0 -2px 2px rgba(90, 60, 40, 0.25);
   animation: typing 0.9s ease-in-out infinite;
 }
 .bubble-text.typing i:nth-child(2) {
@@ -394,36 +539,33 @@ kbd {
 @keyframes typing {
   30% {
     transform: translateY(-4px);
-    background: #8f7360;
+    background: #a5806a;
   }
 }
 
 .phone-footer {
-  padding: 8px 6px 4px;
+  padding: 8px 4px 2px;
 }
-.phone-footer .reply,
-.phone-footer .input-fake {
+.phone-footer .reply {
+  --c: var(--green);
+  --r: 999px;
+  --stitch: var(--stitch-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 11px 12px 11px 16px;
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
+  padding: 13px 14px 13px 20px;
+  border: none;
+  color: #fffaf3;
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
-}
-.phone-footer .reply {
-  background: var(--green);
-  color: white;
-  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 800;
   cursor: pointer;
-  animation: reply-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: reply-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.phone-footer .reply kbd {
-  color: var(--ink);
+.phone-footer .reply:hover {
+  filter: brightness(1.05);
 }
 @keyframes reply-in {
   from {
@@ -432,16 +574,34 @@ kbd {
   }
 }
 .phone-footer .input-fake {
-  justify-content: center;
-  background: #fffaf3;
-  color: #b09580;
+  padding: 13px;
+  border-radius: 999px;
+  background: var(--cream-2);
+  box-shadow: inset 0 3px 6px rgba(110, 70, 40, 0.15);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
 }
 .phone-hint {
   margin: 0;
-  color: var(--paper);
+  color: #fffaf3;
   font-size: 13px;
   font-weight: 700;
+  text-shadow: 0 1px 3px rgba(60, 35, 20, 0.5);
 }
-.phone-hint kbd {
-  color: var(--ink);
+
+/* ── 캐릭터 뷰어 (?viewer) ── */
+.viewer-toggle {
+  --r: 999px;
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  padding: 12px 26px;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  transform: translateX(-50%);
+  cursor: pointer;
 }

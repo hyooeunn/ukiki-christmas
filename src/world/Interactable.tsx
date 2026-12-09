@@ -27,7 +27,8 @@ export function Interactable({
 }: Props) {
   const register = useGame((s) => s.register)
   const unregister = useGame((s) => s.unregister)
-  const focused = useGame((s) => s.focusId === id)
+  // 폰을 보는 동안은 말풍선을 숨겨요
+  const focused = useGame((s) => s.focusId === id && !s.phoneOpen)
 
   // 콜백이 바뀌어도 다시 등록하지 않도록 ref로 들고 있기
   const handler = useRef(onInteract)
@@ -44,7 +45,7 @@ export function Interactable({
   if (!focused) return null
   return (
     <Html position={[x, y + bubbleHeight, z]} center zIndexRange={[10, 0]}>
-      <div className="bubble">
+      <div className="felt bubble">
         <span className="key">E</span>
         {label}
       </div>

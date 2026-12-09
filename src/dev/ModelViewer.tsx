@@ -18,6 +18,32 @@ const LINEUP = ['momo', 'gomi', 'monsoong', 'ppiyak', 'peng']
 export function ModelViewer() {
   const params = new URLSearchParams(location.search)
   const char = params.get('char') ?? 'monsoong'
+  if (params.has('portrait')) return <Portrait spec={ALL[char] ?? monsoongSpec} />
+  return <Viewer char={char} params={params} />
+}
+
+/**
+ * 프로필 사진용 초상화 — ?viewer&portrait&char=momo
+ * 배경이 투명해서 그대로 캡처하면 public/avatars/*.png 가 돼요.
+ */
+function Portrait({ spec }: { spec: CharacterSpec }) {
+  const motion = useRef<MotionState>({ speed: 0 })
+  return (
+    <Canvas
+      camera={{ fov: 26, position: [0, 1.05, 4.4] }}
+      gl={{ alpha: true, preserveDrawingBuffer: true }}
+      onCreated={({ camera }) => camera.lookAt(0, 1.0, 0)}
+      style={{ background: 'transparent' }}
+    >
+      <hemisphereLight args={['#fff6ec', '#d9c9b8', 1.5]} />
+      <directionalLight position={[1.5, 3, 5]} intensity={2.3} color="#fff1dc" />
+      <directionalLight position={[-4, 3, -3]} intensity={0.9} color="#ffe9e0" />
+      <Character spec={spec} motion={motion} />
+    </Canvas>
+  )
+}
+
+function Viewer({ char, params }: { char: string; params: URLSearchParams }) {
   const [walking, setWalking] = useState(params.has('walk'))
   const motion = useRef<MotionState>({ speed: 0 })
   useEffect(() => {
@@ -56,7 +82,7 @@ export function ModelViewer() {
         </mesh>
         <OrbitControls target={[0, all ? 0.8 : 0.78, 0]} />
       </Canvas>
-      <button className="viewer-toggle" onClick={() => setWalking((w) => !w)}>
+      <button className="felt viewer-toggle" onClick={() => setWalking((w) => !w)}>
         {walking ? '서 있기' : '걷기'}
       </button>
     </>
