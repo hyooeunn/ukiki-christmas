@@ -10,6 +10,7 @@ import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
 import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
+import { SnowJob } from './job/SnowJob'
 import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
 import { Shop } from './ui/Shop'
@@ -57,6 +58,7 @@ function Game() {
             <OutdoorDecor />
             <MartDecor />
             <TableCake />
+            <SnowJob />
             <Player />
           </Physics>
         </Suspense>

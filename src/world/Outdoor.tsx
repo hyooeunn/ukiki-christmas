@@ -6,6 +6,8 @@ import { useGame } from '../game/store'
 import { ShelfBody } from './decor/MartDecor'
 import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
+import { JOB_BOARD } from '../job/job'
+import { JobBoard } from '../job/SnowJob'
 import { Pine, Snowman } from './plushProps'
 import { Felt, SoftBox } from './soft'
 import { lampBulbMaterial } from './timeOfDay'
@@ -18,6 +20,7 @@ export function Outdoor() {
   return (
     <group>
       {/* ── 마당 ── */}
+      <JobBoard position={JOB_BOARD} />
       <Snowman position={[-5, 0, -10]} />
       <Interactable
         id="snowman"
