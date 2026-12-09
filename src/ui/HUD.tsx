@@ -55,6 +55,8 @@ export function HUD() {
         </div>
       </div>
 
+      <JobTimer />
+
       {toast && (
         <div key={toast.id} className="felt toast">
           {toast.text}
@@ -78,6 +80,28 @@ export function HUD() {
           <kbd>Tab</kbd> 폰
         </span>
       </div>
+    </div>
+  )
+}
+
+/** ☃️ 알바 중이면 위쪽 가운데에 남은 시간과 번 코인 */
+function JobTimer() {
+  const job = useGame((s) => s.job)
+  const [now, setNow] = useState(() => performance.now())
+  useEffect(() => {
+    if (!job) return
+    const t = setInterval(() => setNow(performance.now()), 200)
+    return () => clearInterval(t)
+  }, [job])
+  if (!job) return null
+  const left = Math.max(0, Math.ceil((job.endsAt - now) / 1000))
+  return (
+    <div className={`felt job-timer${left <= 5 ? ' hurry' : ''}`}>
+      <span>☃️ 눈 치우기</span>
+      <b>{left}초</b>
+      <span key={job.earned} className="earned">
+        🪙 +{job.earned}
+      </span>
     </div>
   )
 }

@@ -43,6 +43,7 @@ function ShelfPanel() {
 
   const toggle = (id: ItemId) => {
     if (!toggleBasket(id)) {
+      useGame.getState().showToast('🪙 코인이 모자라! 마당 알바 게시판에서 눈을 치우면 벌 수 있어')
       setShake(id)
       setTimeout(() => setShake(null), 450)
     }
