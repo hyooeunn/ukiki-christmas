@@ -22,6 +22,7 @@ export const YARD_AVOID: { x: number; z: number; r: number }[] = [
   { x: 4.6, z: -9.4, r: 0.9 },
   { x: 2.1, z: -12.6, r: 0.8 },
   { x: JOB_BOARD[0], z: JOB_BOARD[2], r: 1.3 },
+  { x: -7.6, z: -8.3, r: 0.9 },
 ]
 
 export type JobState = { endsAt: number; earned: number; cleared: number }

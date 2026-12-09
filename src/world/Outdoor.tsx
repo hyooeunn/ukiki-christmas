@@ -7,7 +7,7 @@ import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
 import { JOB_BOARD } from '../job/job'
 import { JobBoard } from '../job/SnowJob'
-import { Pine, Snowman } from './plushProps'
+import { Pine } from './plushProps'
 import { Felt, SoftBox } from './soft'
 import { lampBulbMaterial } from './timeOfDay'
 import { Solid, Wall } from './Wall'
@@ -20,13 +20,7 @@ export function Outdoor() {
     <group>
       {/* ── 마당 ── */}
       <JobBoard position={JOB_BOARD} />
-      <Snowman position={[-5, 0, -10]} />
-      <Interactable
-        id="snowman"
-        label="눈사람"
-        position={[-5, 0, -10]}
-        onInteract={() => toast('⛄ 코가 없네… 나중에 당근을 달아 줄까?')}
-      />
+
       {[
         [-12, -8],
         [-13, -3],
