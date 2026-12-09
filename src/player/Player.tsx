@@ -1,4 +1,5 @@
 import { useKeyboardControls } from '@react-three/drei'
+import { playerPos } from './playerPos'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
@@ -94,6 +95,8 @@ export function Player() {
 
     // 카메라 따라가기
     const p = rb.translation()
+    playerPos.x = p.x
+    playerPos.z = p.z
     if (import.meta.env.DEV) {
       ;(window as unknown as { __monsoong?: { x: number; z: number } }).__monsoong = { x: p.x, z: p.z }
     }
