@@ -3,15 +3,15 @@ import type { ItemId } from '../game/items'
 
 /** 머리 위에 쌓을 때 쓰는 높이 */
 export const ITEM_HEIGHT: Record<ItemId, number> = {
-  strawberry: 0.42,
+  strawberry: 0.44,
   chocolate: 0.14,
-  cream: 0.42,
-  blueberry: 0.3,
-  lights: 0.17,
-  star: 0.14,
-  ornaments: 0.28,
-  cocoa: 0.36,
-  milk: 0.44,
+  cream: 0.43,
+  blueberry: 0.28,
+  lights: 0.15,
+  star: 0.15,
+  ornaments: 0.27,
+  cocoa: 0.37,
+  milk: 0.43,
   marshmallow: 0.32,
 }
 

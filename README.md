@@ -62,9 +62,9 @@ src/
 │  ├─ monsoong.ts      # 🐵 몽숭이
 │  └─ friends.ts       # 🐰 모모, 🐻 곰이, 🐥 삐약이, 🐧 펭
 ├─ items/
-│  ├─ ItemModel.tsx    # 상품 펠트 3D 모델 (아이콘·머리 위·케이크·트리에 공용)
-│  ├─ itemShapes.ts    # 쌓을 때 높이, 별 모양
-│  └─ label.ts         # 펠트에 인쇄한 듯한 라벨 텍스처 (생크림·코코아·우유…)
+│  ├─ ItemModel.tsx    # 상품 3D 모델 (아이콘·머리 위·케이크·트리에 공용)
+│  ├─ sdfItems.ts      # 상품 10종을 SDF 한 덩어리로 빚기 + 표면 무늬 칠하기
+│  └─ itemShapes.ts    # 쌓을 때 높이, 별 모양
 ├─ player/
 │  ├─ Player.tsx       # WASD 이동, 동숲 시점 카메라, 가장 가까운 상호작용 찾기
 │  ├─ Monsoong.tsx     # 주인공 몽숭이

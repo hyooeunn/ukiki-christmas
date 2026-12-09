@@ -11,7 +11,7 @@ import {
   Uint16BufferAttribute,
   Vector3,
 } from 'three'
-import { polygonize, sdEllipsoid, sdRoundCone, smin, type Bounds, type SdfFn, type V3 } from '../sdf/sdf'
+import { polygonize, sdEllipsoid, sdRoundCone, smax, smin, type Bounds, type SdfFn, type V3 } from '../sdf/sdf'
 
 /**
  * 2등신 봉제 인형 캐릭터 공통 시스템.
@@ -53,9 +53,7 @@ export type EyeStyle = {
 }
 
 // ── 공통 SDF 헬퍼 ──
-export function smax(a: number, b: number, k: number) {
-  return -smin(-a, -b, k)
-}
+export { smax }
 
 /** Y축으로 돌린 타원체 (귀처럼 바깥이 뒤로 젖혀진 원판) */
 export function sdEllipsoidRotY(x: number, y: number, z: number, c: V3, r: V3, a: number) {
