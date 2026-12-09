@@ -98,6 +98,7 @@ export function Player() {
     const p = rb.translation()
     playerPos.x = p.x
     playerPos.z = p.z
+    if (visual.current) playerPos.yaw = visual.current.rotation.y
     if (import.meta.env.DEV) {
       ;(window as unknown as { __monsoong?: { x: number; z: number } }).__monsoong = { x: p.x, z: p.z }
     }

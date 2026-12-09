@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { CAKE_INGREDIENTS, type CakeResult } from './cake'
 import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
 import { TREE_DECO_ITEMS, type TreeResult } from './tree'
+import { BALL_START, type SnowDeco, type SnowFind, type SnowmanState } from './snowman'
 import { JOB_MINUTES, JOB_SECONDS, type JobState } from '../job/job'
 
 export type Phase = 'morning' | 'shopping' | 'cake' | 'decorate' | 'party' | 'ending'
@@ -55,6 +56,14 @@ type GameState = {
   /** 트리 전구 스위치 */
   treeLit: boolean
 
+  /** ⛄ 눈사람: 굴려 쌓은 크기와 장식 */
+  snowman: SnowmanState
+  /** 굴리는 중인 눈덩이 반지름 (안 굴리면 null) */
+  rolling: number | null
+  /** 집에서 찾은 눈사람 장식 */
+  snowFinds: SnowFind[]
+  snowmanOpen: boolean
+
   /** ☃️ 눈 치우기 알바 (하는 중이면 값이 있어요) */
   job: JobState | null
   jobsDone: number
@@ -95,14 +104,22 @@ type GameState = {
   finishTree: (result: TreeResult) => void
   toggleTreeLit: () => void
 
+  startRolling: () => void
+  growBall: (r: number) => void
+  placeBall: () => void
+  findSnow: (f: SnowFind) => boolean
+  openSnowman: () => void
+  closeSnowman: () => void
+  finishSnowman: (deco: SnowDeco) => void
+
   startJob: () => void
   earnJob: (coins: number) => void
   endJob: () => void
 }
 
 /** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
-export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen' | 'treeOpen'>) =>
-  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen || s.treeOpen
+export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen' | 'treeOpen' | 'snowmanOpen'>) =>
+  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen || s.treeOpen || s.snowmanOpen
 
 export const DAY_START = 9 * 60
 export const PARTY_TIME = 19 * 60
@@ -136,6 +153,11 @@ export const useGame = create<GameState>((set, get) => ({
   treeOpen: false,
   tree: null,
   treeLit: false,
+
+  snowman: { base: null, head: null, deco: null },
+  rolling: null,
+  snowFinds: [],
+  snowmanOpen: false,
 
   job: null,
   jobsDone: 0,
@@ -237,6 +259,24 @@ export const useGame = create<GameState>((set, get) => ({
       minutes: Math.min(s.minutes + 90, PARTY_TIME),
     })),
   toggleTreeLit: () => set((s) => ({ treeLit: !s.treeLit })),
+
+  startRolling: () => set({ rolling: BALL_START }),
+  growBall: (r) => set({ rolling: r }),
+  placeBall: () => {
+    const { rolling, snowman } = get()
+    if (rolling === null) return
+    // 몸통 먼저, 그다음 머리 (머리는 몸통보다 작게)
+    if (snowman.base === null) set({ snowman: { ...snowman, base: rolling }, rolling: null })
+    else set({ snowman: { ...snowman, head: Math.min(rolling, snowman.base * 0.78) }, rolling: null })
+  },
+  findSnow: (f) => {
+    if (get().snowFinds.includes(f)) return false
+    set((s) => ({ snowFinds: [...s.snowFinds, f] }))
+    return true
+  },
+  openSnowman: () => set({ snowmanOpen: true }),
+  closeSnowman: () => set({ snowmanOpen: false }),
+  finishSnowman: (deco) => set((s) => ({ snowman: { ...s.snowman, deco }, snowmanOpen: false })),
 
   startJob: () => {
     if (get().job) return
