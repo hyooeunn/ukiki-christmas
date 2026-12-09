@@ -43,6 +43,8 @@ const STEPS: { id: Stage; label: string; emoji: string }[] = [
 
 const MIX_TURNS = 4
 const BAKE_SECONDS = 7
+/** 겉면을 이만큼 덮어야 크림 짜기로 넘어가요 */
+const FROST_GOAL = 0.8
 
 const GRADE_TEXT: Record<BakeGrade, string> = {
   raw: '앗, 아직 덜 익었어…',
@@ -104,6 +106,12 @@ function CakeSession() {
   const goNext = () => {
     const i = steps.findIndex((s) => s.id === stage)
     const next = steps[i + 1]
+    if (stage === 'frost') {
+      // 다 바르면 스패출러로 빈틈까지 매끈하게 정리 → 짜기는 항상 크림 위에서
+      cover.side.fill(1)
+      cover.top.fill(1)
+      setCoverPct(1)
+    }
     if (next) setStage(next.id)
     else finish()
   }
@@ -147,7 +155,7 @@ function CakeSession() {
     (stage === 'mix' && mix >= 1) ||
     (stage === 'bake' && grade !== null) ||
     (stage === 'prep' && prepDone) ||
-    stage === 'frost' ||
+    (stage === 'frost' && coverPct >= FROST_GOAL) ||
     stage === 'pipe' ||
     stage === 'top'
 
@@ -280,6 +288,7 @@ function CakeSession() {
           {stage === 'bake' && grade && <div className="felt grade-bubble">{GRADE_TEXT[grade]}</div>}
           {view === 'wash' && washDone && <div className="felt grade-bubble">뽀득뽀득 깨끗해! ✨</div>}
           {view === 'cut' && cutDone && <div className="felt grade-bubble">손질 끝! 🍓</div>}
+          {stage === 'frost' && coverPct >= FROST_GOAL && <div className="felt grade-bubble">빵이 안 보이게 다 덮었어! 이제 크림을 짜 보자 🧁</div>}
         </div>
 
         <footer className="cake-foot">
@@ -321,9 +330,9 @@ function CakeSession() {
           {stage === 'frost' && (
             <>
               <p className="cake-tip">
-                케이크가 빙글빙글 돌아가. <b>스패출러</b>로 <b>누른 채 문질러서</b> 크림을 펴 발라 줘
+                먼저 <b>빵 겉면</b>을 크림으로 다 덮어 줘! 스패출러로 <b>누른 채 문질러</b>
               </p>
-              <Gauge value={coverPct} label={`${Math.round(coverPct * 100)}%`} />
+              <Gauge value={coverPct} goal={FROST_GOAL} label={`${Math.round(coverPct * 100)}% / ${FROST_GOAL * 100}%`} />
             </>
           )}
           {stage === 'pipe' && (
@@ -387,10 +396,11 @@ function CakeSession() {
   )
 }
 
-function Gauge({ value, label }: { value: number; label: string }) {
+function Gauge({ value, label, goal }: { value: number; label: string; goal?: number }) {
   return (
     <div className="gauge">
       <div className="gauge-fill" style={{ width: `${Math.min(value, 1) * 100}%` }} />
+      {goal !== undefined && <i className="goal" style={{ left: `${goal * 100}%` }} />}
       <span>{label}</span>
     </div>
   )
