@@ -41,7 +41,9 @@ function ShelfPanel() {
   const toggleBasket = useGame((s) => s.toggleBasket)
   const [shake, setShake] = useState<ItemId | null>(null)
 
+  const inventory = useGame((s) => s.inventory)
   const toggle = (id: ItemId) => {
+    if (inventory.includes(id)) return useGame.getState().showToast('🧺 이미 가지고 있어!')
     if (!toggleBasket(id)) {
       useGame.getState().showToast('🪙 코인이 모자라! 마당 알바 게시판에서 눈을 치우면 벌 수 있어')
       setShake(id)
@@ -78,15 +80,17 @@ function ShelfPanel() {
           {shelf.items.map((id, i) => {
             const item = ITEMS[id]
             const picked = basket.includes(id)
-            const tooPricey = !picked && item.price > left
+            const owned = inventory.includes(id)
+            const tooPricey = !picked && !owned && item.price > left
             return (
               <button
                 key={id}
-                className={`felt item-card${picked ? ' picked' : ''}${tooPricey ? ' pricey' : ''}${shake === id ? ' shake' : ''}`}
+                className={`felt item-card${picked ? ' picked' : ''}${tooPricey ? ' pricey' : ''}${owned ? ' owned' : ''}${shake === id ? ' shake' : ''}`}
                 onClick={() => toggle(id)}
               >
                 <kbd className="num">{i + 1}</kbd>
                 {picked && <span className="check">✓</span>}
+                {owned && <span className="owned-tag">가지고 있어</span>}
                 <img src={`/items/${id}.png`} alt="" />
                 <span className="item-name">{item.name}</span>
                 <span className="item-blurb">{item.blurb}</span>
