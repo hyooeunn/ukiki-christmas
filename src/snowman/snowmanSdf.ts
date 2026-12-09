@@ -75,12 +75,37 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
     if (head) d = smin(d, sdSphere(x, y, z, [0, L.headY, 0], head), 0.1)
     return smax(d, -y, 0.04)
   }
+  // 목도리: 링을 따로 띄우지 않고 몸 표면을 두껍게 감싼 띠 → 목 주름을 따라 착 감겨요.
+  // 꼬리는 몸통 표면을 따라 흘러내리고 끝은 술(프린지)로 갈라져요.
+  const SCARF_A = 0.4 // 꼬리가 늘어지는 방향 (정면에서 오른쪽으로)
+  const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+  const scarfParts = (x: number, y: number, z: number) => {
+    const body = bodyD(x, y, z)
+    const a = Math.atan2(x, z)
+    // 목 둘레 띠: 앞쪽이 살짝 처지고, 뜨개 코마다 볼록
+    const yc = L.neckY + h * 0.02 - h * 0.06 * Math.cos(a)
+    const puff = 1 + 0.08 * Math.sin(a * 12) * Math.cos((y - yc) * 40)
+    const band = smax(body - h * 0.13 * puff, Math.abs(y - yc) - h * 0.21, h * 0.07)
+    // 늘어진 꼬리: 몸통 위를 따라 내려오며 살짝 살랑
+    const r = Math.hypot(x, z)
+    const drop = L.neckY - y
+    const center = SCARF_A + 0.07 * Math.sin(drop * 7)
+    const arc = Math.abs(wrapAngle(a - center)) * r
+    const width = h * (0.22 + 0.03 * Math.min(drop / h, 1.5))
+    const bottom = L.neckY - base * 0.62
+    const arcN = wrapAngle(a - center) * r
+    const fringe = h * 0.09 * (0.5 + 0.5 * Math.cos((arcN / width) * Math.PI * 4))
+    const along = Math.max(y - (L.neckY - h * 0.05), bottom - fringe - y)
+    const tail = smax(smax(body - h * 0.1, arc - width, h * 0.05), along, h * 0.04)
+    // 매듭
+    const kx = Math.sin(SCARF_A) * h * 1.05
+    const kz = Math.cos(SCARF_A) * h * 1.05
+    const knot = sdEllipsoid(x, y, z, [kx, L.neckY - h * 0.08, kz], [h * 0.17, h * 0.15, h * 0.13])
+    return { band, tail, knot, a, bottom }
+  }
   const scarfD = (x: number, y: number, z: number) => {
-    // 목에 감은 납작한 고리 + 앞으로 늘어진 꼬리
-    const sq = 0.62
-    const ring = sdTorus(x, L.neckY + (y - L.neckY) / sq, z, [0, L.neckY, 0], h * 0.97, h * 0.2) * sq
-    const tail = sdRoundCone(x, y, z, [h * 0.42, L.neckY - h * 0.03, h * 0.88], [h * 0.6, L.neckY - h * 0.55, h * 0.98], h * 0.15, h * 0.12)
-    return smin(ring, tail, h * 0.1)
+    const { band, tail, knot } = scarfParts(x, y, z)
+    return smin(smin(band, tail, h * 0.07), knot, h * 0.06)
   }
   const hatLocal = (x: number, y: number, z: number): [number, number, number] => {
     const dx = (x - 0) / hatS
@@ -143,9 +168,12 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
     if (scarf)
       consider(scarfD(x, y, z) - 0.004, (o) => {
         o.set(scarf)
-        // 줄무늬
-        const st = y < L.neckY - h * 0.12 ? Math.sin(y * 60) : Math.sin(Math.atan2(z, x) * 8)
-        return st > 0.6 ? o.lerp(tmp.set('#fffaf3'), 0.55) : o
+        const { band, tail, a, bottom } = scarfParts(x, y, z)
+        // 띠는 세로 줄무늬, 꼬리는 가로 줄무늬, 끝 술은 살짝 연하게
+        const st = band < tail ? Math.sin(a * 14) : Math.sin(y * 48)
+        if (st > 0.55) o.lerp(tmp.set('#fffaf3'), 0.55)
+        if (band >= tail && y < bottom + h * 0.02) o.lerp(tmp.set('#fffaf3'), 0.25)
+        return o
       })
     if (hat)
       consider(hatD(x, y, z) - 0.004, (o) => {
