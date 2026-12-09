@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Color, DirectionalLight, Fog, HemisphereLight, PointLight } from 'three'
 import { useGame } from '../game/store'
-import { createSky, glows, lampBulbMaterial, sampleSky } from './timeOfDay'
+import { createSky, glows, lampBulbMaterial, sampleSky, skyNight } from './timeOfDay'
 
 /** 밤이 되면 켜지는 따뜻한 실내등 (내 방, 거실, 부엌, 마트) */
 const INDOOR_LIGHTS: [number, number, number][] = [
@@ -53,6 +53,7 @@ export function Lights() {
       hemi.current.intensity = current.hemiIntensity
     }
     lampBulbMaterial.emissiveIntensity = 0.3 + current.night * 2.7
+    skyNight.value = current.night
     for (const g of glows) g.material.emissiveIntensity = g.day + (g.night - g.day) * current.night
     for (const light of indoor.current) if (light) light.intensity = current.night * 9
   })

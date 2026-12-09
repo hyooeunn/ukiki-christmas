@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { CAKE_INGREDIENTS, type CakeResult } from './cake'
 import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
+import { TREE_DECO_ITEMS, type TreeResult } from './tree'
 import { JOB_MINUTES, JOB_SECONDS, type JobState } from '../job/job'
 
 export type Phase = 'morning' | 'shopping' | 'cake' | 'decorate' | 'party' | 'ending'
@@ -44,6 +45,12 @@ type GameState = {
   cakeOpen: boolean
   cake: CakeResult | null
 
+  /** 🎄 트리 꾸미기 화면 */
+  treeOpen: boolean
+  tree: TreeResult | null
+  /** 트리 전구 스위치 */
+  treeLit: boolean
+
   /** ☃️ 눈 치우기 알바 (하는 중이면 값이 있어요) */
   job: JobState | null
   jobsDone: number
@@ -79,14 +86,19 @@ type GameState = {
   closeCake: () => void
   finishCake: (result: CakeResult) => void
 
+  openTree: () => void
+  closeTree: () => void
+  finishTree: (result: TreeResult) => void
+  toggleTreeLit: () => void
+
   startJob: () => void
   earnJob: (coins: number) => void
   endJob: () => void
 }
 
 /** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
-export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen'>) =>
-  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen
+export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen' | 'treeOpen'>) =>
+  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen || s.treeOpen
 
 export const DAY_START = 9 * 60
 export const PARTY_TIME = 19 * 60
@@ -112,6 +124,10 @@ export const useGame = create<GameState>((set, get) => ({
 
   cakeOpen: false,
   cake: null,
+
+  treeOpen: false,
+  tree: null,
+  treeLit: false,
 
   job: null,
   jobsDone: 0,
@@ -200,6 +216,19 @@ export const useGame = create<GameState>((set, get) => ({
       inventory: s.inventory.filter((id) => !CAKE_INGREDIENTS.includes(id)),
       minutes: Math.min(s.minutes + 120, PARTY_TIME),
     })),
+
+  openTree: () => set({ treeOpen: true }),
+  closeTree: () => set({ treeOpen: false }),
+  finishTree: (tree) =>
+    set((s) => ({
+      tree,
+      treeOpen: false,
+      treeLit: tree.strands.length > 0 || tree.star,
+      // 트리에 단 장식은 머리 위에서 내려놔요
+      inventory: s.inventory.filter((id) => !TREE_DECO_ITEMS.includes(id)),
+      minutes: Math.min(s.minutes + 90, PARTY_TIME),
+    })),
+  toggleTreeLit: () => set((s) => ({ treeLit: !s.treeLit })),
 
   startJob: () => {
     if (get().job) return

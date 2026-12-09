@@ -83,6 +83,9 @@ export const lampBulbMaterial = new MeshStandardMaterial({
 })
 
 /** 낮엔 은은하고 밤엔 환하게 빛나는 재질 (창문, 가랜드 전구 등) — Lights가 매 프레임 밝기를 맞춰요 */
+/** 지금 밤 정도 0~1 (Lights가 매 프레임 적어 둬요) */
+export const skyNight = { value: 0 }
+
 type Glow = { material: MeshStandardMaterial; day: number; night: number }
 export const glows: Glow[] = []
 const glowCache = new Map<string, MeshStandardMaterial>()
