@@ -3,16 +3,16 @@ import type { ItemId } from '../game/items'
 
 /** 머리 위에 쌓을 때 쓰는 높이 */
 export const ITEM_HEIGHT: Record<ItemId, number> = {
-  strawberry: 0.36,
-  chocolate: 0.12,
-  cream: 0.3,
-  blueberry: 0.2,
-  lights: 0.16,
-  star: 0.12,
-  ornaments: 0.26,
-  cocoa: 0.34,
-  milk: 0.42,
-  marshmallow: 0.3,
+  strawberry: 0.42,
+  chocolate: 0.14,
+  cream: 0.42,
+  blueberry: 0.3,
+  lights: 0.17,
+  star: 0.14,
+  ornaments: 0.28,
+  cocoa: 0.36,
+  milk: 0.44,
+  marshmallow: 0.32,
 }
 
 /** 통통한 펠트 별 모양 (트리 꼭대기에도 써요) */
