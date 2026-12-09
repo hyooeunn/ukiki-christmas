@@ -3,7 +3,7 @@
 > 몽숭이가 저녁 7시 친구들이 오기 전까지 크리스마스 파티를 준비하는 3D 툰 게임
 
 12월 25일 아침, 창밖엔 눈이 소복이 쌓였어요.
-친구들(🐰 모모, 🐻 곰이, 🐧 펭)이 저녁 7시에 몽숭이네 집에 놀러 온대요.
+친구들(🐰 모모, 🐻 곰이, 🐥 삐약이, 🐧 펭)이 저녁 7시에 몽숭이네 집에 놀러 온대요.
 장을 보고, 케이크를 굽고, 트리를 꾸며서 파티를 준비해 보세요!
 
 ## 실행
@@ -37,11 +37,14 @@ src/
 │  └─ store.ts         # Zustand 스토어: 단계, 시각, 코인, 상호작용, 토스트
 ├─ sdf/
 │  └─ sdf.ts           # SDF 도형, smin(부드러운 합치기), Surface Nets 메쉬 추출
+├─ characters/
+│  ├─ chibi.ts         # 2등신 공통 시스템: 몸체 SDF, 뼈대·스키닝, 털 재질, 단추 눈
+│  ├─ Character.tsx    # 캐릭터 컴포넌트 (종종걸음, 귀 팔랑, 꼬리 살랑)
+│  ├─ monsoong.ts      # 🐵 몽숭이
+│  └─ friends.ts       # 🐰 모모, 🐻 곰이, 🐥 삐약이, 🐧 펭
 ├─ player/
-│  ├─ Player.tsx           # WASD 이동, 동숲 시점 카메라, 가장 가까운 상호작용 찾기
-│  ├─ Monsoong.tsx         # 몽숭이: 스킨드 메쉬, 단추 눈, 걷기·귀·꼬리 애니메이션
-│  ├─ monsoongModel.ts     # 몽숭이 모양(SDF), 뼈대, 스키닝 가중치
-│  └─ monsoongMaterial.ts  # 봉제 인형 재질: 얼굴·귀·배·눈썹·입 무늬 + 털 질감
+│  ├─ Player.tsx       # WASD 이동, 동숲 시점 카메라, 가장 가까운 상호작용 찾기
+│  └─ Monsoong.tsx     # 주인공 몽숭이
 ├─ dev/
 │  └─ ModelViewer.tsx  # 캐릭터 뷰어 (주소 뒤에 ?viewer)
 ├─ world/
@@ -70,7 +73,12 @@ src/
 4. 얼굴·귀 안쪽·배·눈썹·입은 셰이더가 픽셀마다 칠해요 → 경계가 톱니 없이 선명해요.
 5. sheen(천 광택)과 촘촘한 노이즈로 보송보송한 봉제 인형 털 느낌을 내요.
 
-`?viewer`(예: `localhost:5173/?viewer&walk&angle=back`)로 캐릭터만 돌려 볼 수 있어요.
+새 캐릭터는 `characters/` 에 SDF(모양)와 GLSL 색칠 함수만 정의하면 메쉬·뼈대·재질·눈이 자동으로 만들어져요.
+
+`?viewer`로 캐릭터만 돌려 볼 수 있어요.
+- `?viewer&char=momo` — monsoong / momo / gomi / ppiyak / peng
+- `?viewer&char=all` — 다섯 명 단체샷
+- `&walk`, `&angle=back|side` — 걷기, 각도
 
 ## 맵
 
