@@ -5,9 +5,11 @@ import {
   BAKE_ZONES,
   bakeGrade,
   CREAM_SLOTS,
+  DOLLOP_MAX,
   TOPPING_IDS,
   TOPPING_STOCK,
   type BakeGrade,
+  type Dollop,
   type Topping,
   type ToppingId,
 } from '../game/cake'
@@ -16,20 +18,26 @@ import { useGame } from '../game/store'
 import { createFelt } from '../world/felt'
 import { Felt } from '../world/soft'
 import { CakeModel } from './CakeModel'
-import { CAKE_TOP } from './cakeShape'
+import { FrostScene, PipeScene, TopScene } from './DecorateScenes'
 import { bowlGeometry, ovenGeometry, whiskGeometry } from './kitchenProps'
+import { makeWashFruits, STRAWBERRY_COUNT, type CutState } from './prep'
+import { CutScene, WashScene } from './PrepScene'
+import { usePointerDown } from './usePointerDown'
 
 /**
  * 🍰 케이크 만들기 미니게임
- * ① 반죽 젓기 → ② 굽기 → ③ 크림 → ④ 토핑 → 식탁으로!
+ * ① 반죽 젓기 → ② 굽기 → ③ 과일 손질(씻기·꼭지 따기·반 자르기)
+ * → ④ 크림 바르기 → ⑤ 크림 짜기 → ⑥ 토핑 (돌리고 눕혀서) → 식탁으로!
  */
 
-type Stage = 'mix' | 'bake' | 'frost' | 'top'
+type Stage = 'mix' | 'bake' | 'prep' | 'frost' | 'pipe' | 'top'
 
 const STEPS: { id: Stage; label: string; emoji: string }[] = [
   { id: 'mix', label: '반죽', emoji: '🥣' },
   { id: 'bake', label: '굽기', emoji: '🔥' },
-  { id: 'frost', label: '크림', emoji: '🍦' },
+  { id: 'prep', label: '손질', emoji: '🔪' },
+  { id: 'frost', label: '바르기', emoji: '🍦' },
+  { id: 'pipe', label: '짜기', emoji: '🧁' },
   { id: 'top', label: '토핑', emoji: '🍓' },
 ]
 
@@ -56,23 +64,47 @@ function CakeSession() {
   const showToast = useGame((s) => s.showToast)
 
   const hasCream = inventory.includes('cream')
+  const hasStrawberry = inventory.includes('strawberry')
+  const hasBlueberry = inventory.includes('blueberry')
   const available = useMemo(() => TOPPING_IDS.filter((id) => inventory.includes(id)), [inventory])
+  const steps = useMemo(
+    () => STEPS.filter((s) => (s.id === 'prep' ? hasStrawberry || hasBlueberry : s.id === 'frost' || s.id === 'pipe' ? hasCream : true)),
+    [hasCream, hasStrawberry, hasBlueberry],
+  )
 
   const [stage, setStage] = useState<Stage>('mix')
   const [mix, setMix] = useState(0)
   const [bake, setBake] = useState(0)
   const [grade, setGrade] = useState<BakeGrade | null>(null)
-  const cover = useMemo(() => ({ side: new Float32Array(CREAM_SLOTS), top: new Float32Array(CREAM_SLOTS * 2) }), [])
+  // 과일 손질
+  const washFruits = useMemo(() => makeWashFruits(hasStrawberry, hasBlueberry), [hasStrawberry, hasBlueberry])
+  const [washed, setWashed] = useState<number[]>(() => washFruits.map(() => 0))
+  const [cuts, setCuts] = useState<CutState[]>(() => Array.from({ length: hasStrawberry ? STRAWBERRY_COUNT : 0 }, () => 0 as CutState))
+  const washDone = washed.every((w) => w >= 1)
+  const [prepPart, setPrepPart] = useState<'wash' | 'cut'>('wash')
+  const cutDone = cuts.every((c) => c === 2)
+  // 크림
+  const cover = useMemo(
+    () => ({
+      side: new Float32Array(CREAM_SLOTS),
+      top: new Float32Array(CREAM_SLOTS * 2),
+    }),
+    [],
+  )
   const [coverPct, setCoverPct] = useState(0)
+  const [dollops, setDollops] = useState<Dollop[]>([])
+  // 토핑
   const [toppings, setToppings] = useState<Topping[]>([])
   const [selected, setSelected] = useState<ToppingId | null>(available[0] ?? null)
+  const [rot, setRot] = useState(0)
+  const [lay, setLay] = useState(false)
 
   const used = (id: ToppingId) => toppings.filter((t) => t.id === id).length
 
   const goNext = () => {
-    if (stage === 'mix') setStage('bake')
-    else if (stage === 'bake') setStage(hasCream ? 'frost' : 'top')
-    else if (stage === 'frost') setStage('top')
+    const i = steps.findIndex((s) => s.id === stage)
+    const next = steps[i + 1]
+    if (next) setStage(next.id)
     else finish()
   }
 
@@ -83,6 +115,7 @@ function CakeSession() {
       cream: hasCream ? coverPct : null,
       coverSide: Array.from(cover.side),
       coverTop: Array.from(cover.top),
+      dollops,
       toppings,
     })
     setTimeout(() => showToast('🍰 케이크 완성! 식탁에 올려 뒀어. 이제 트리를 꾸미자'), 300)
@@ -101,10 +134,26 @@ function CakeSession() {
     }
   }, [stage, mix])
 
-  const canNext =
-    (stage === 'mix' && mix >= 1) || (stage === 'bake' && grade !== null) || stage === 'frost' || stage === 'top'
+  // 다 씻으면 도마로
+  useEffect(() => {
+    if (stage === 'prep' && prepPart === 'wash' && washDone && cuts.length > 0) {
+      const t = setTimeout(() => setPrepPart('cut'), 800)
+      return () => clearTimeout(t)
+    }
+  }, [stage, prepPart, washDone, cuts.length])
 
-  // 키보드: Space 꺼내기, Enter 다음, Esc 닫기
+  const prepDone = washDone && (cuts.length === 0 || cutDone)
+  const canNext =
+    (stage === 'mix' && mix >= 1) ||
+    (stage === 'bake' && grade !== null) ||
+    (stage === 'prep' && prepDone) ||
+    stage === 'frost' ||
+    stage === 'pipe' ||
+    stage === 'top'
+
+  const rotate = (d: number) => setRot((r) => r + d)
+
+  // 키보드: Space 꺼내기, Q/E 돌리기, R 눕히기, Enter 다음, Esc 닫기
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {})
   useEffect(() => {
     keyRef.current = (e) => {
@@ -112,6 +161,11 @@ function CakeSession() {
       if (stage === 'bake' && e.code === 'Space') {
         e.preventDefault()
         pullOut()
+      }
+      if (stage === 'top') {
+        if (e.code === 'KeyQ') rotate(-Math.PI / 8)
+        if (e.code === 'KeyE') rotate(Math.PI / 8)
+        if (e.code === 'KeyR') setLay((l) => !l)
       }
       if (e.code === 'Enter' && canNext) goNext()
     }
@@ -122,8 +176,22 @@ function CakeSession() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const steps = STEPS.filter((s) => hasCream || s.id !== 'frost')
+  // 개발용: 테스트에서 단계 건너뛰기
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as { __cake?: unknown }).__cake = {
+      setStage,
+      setBake,
+      setGrade,
+      setMix,
+      washAll: () => setWashed((w) => w.map(() => 1)),
+    }
+  }, [])
+
   const stepIndex = steps.findIndex((s) => s.id === stage)
+  const view: View = stage === 'prep' ? (prepPart === 'wash' ? 'wash' : 'cut') : stage
+  const washPct = washed.reduce((a, w) => a + Math.min(w, 1), 0) / Math.max(washed.length, 1)
+  const cutPct = cuts.reduce<number>((a, c) => a + c, 0) / Math.max(cuts.length * 2, 1)
 
   return (
     <div className="cake-overlay">
@@ -155,10 +223,20 @@ function CakeSession() {
             <hemisphereLight args={['#fff6ec', '#e2cdb8', 1.4]} />
             <directionalLight castShadow position={[2, 5, 3]} intensity={2} color="#fff1dc" shadow-mapSize={[1024, 1024]} shadow-radius={5} />
             <directionalLight position={[-3, 2, -2]} intensity={0.6} color="#ffe9e0" />
-            <CameraRig stage={stage} />
+            <CameraRig view={view} />
             <Counter />
             {stage === 'mix' && <MixScene progress={mix} onStir={(d) => setMix((m) => Math.min(1, m + d / (Math.PI * 2 * MIX_TURNS)))} />}
             {stage === 'bake' && <BakeScene bake={bake} running={grade === null} onTick={setBake} onBurnt={() => setGrade('burnt')} />}
+            {view === 'wash' && (
+              <WashScene
+                fruits={washFruits}
+                washed={washed}
+                onWash={(i, amount) => setWashed((w) => w.map((v, j) => (j === i ? Math.min(1, v + amount) : v)))}
+              />
+            )}
+            {view === 'cut' && (
+              <CutScene cuts={cuts} onCut={(i) => setCuts((c) => c.map((v, j) => (j === i ? (Math.min(2, v + 1) as CutState) : v)))} />
+            )}
             {stage === 'frost' && (
               <FrostScene
                 bake={bake}
@@ -172,20 +250,36 @@ function CakeSession() {
                 }}
               />
             )}
+            {stage === 'pipe' && (
+              <PipeScene
+                bake={bake}
+                side={cover.side}
+                top={cover.top}
+                dollops={dollops}
+                onAdd={(d) => setDollops((l) => [...l, d])}
+                onGrow={(sz) => setDollops((l) => (l.length ? [...l.slice(0, -1), { ...l[l.length - 1], s: sz }] : l))}
+              />
+            )}
             {stage === 'top' && (
               <TopScene
                 bake={bake}
                 showCream={hasCream}
                 side={cover.side}
                 top={cover.top}
+                dollops={dollops}
                 toppings={toppings}
                 selected={selected && used(selected) < TOPPING_STOCK[selected] ? selected : null}
+                rot={rot}
+                lay={lay}
+                onRotate={rotate}
                 onPlace={(t) => setToppings((list) => [...list, t])}
               />
             )}
           </Canvas>
 
           {stage === 'bake' && grade && <div className="felt grade-bubble">{GRADE_TEXT[grade]}</div>}
+          {view === 'wash' && washDone && <div className="felt grade-bubble">뽀득뽀득 깨끗해! ✨</div>}
+          {view === 'cut' && cutDone && <div className="felt grade-bubble">손질 끝! 🍓</div>}
         </div>
 
         <footer className="cake-foot">
@@ -208,12 +302,39 @@ function CakeSession() {
               </button>
             </>
           )}
+          {view === 'wash' && (
+            <>
+              <p className="cake-tip">
+                과일에 흙이 묻었어. <b>누른 채 문질러서</b> 뽀득뽀득 씻어 줘
+              </p>
+              <Gauge value={washPct} label={`${Math.round(washPct * 100)}%`} />
+            </>
+          )}
+          {view === 'cut' && (
+            <>
+              <p className="cake-tip">
+                딸기를 <b>톡</b> 눌러 꼭지를 따고, 한 번 더 <b>톡</b> 눌러 반으로 잘라 줘
+              </p>
+              <Gauge value={cutPct} label={`${cuts.filter((c) => c === 2).length * 2} / ${cuts.length * 2}조각`} />
+            </>
+          )}
           {stage === 'frost' && (
             <>
               <p className="cake-tip">
-                케이크가 빙글빙글 돌아가. <b>누른 채 문질러서</b> 크림을 발라 줘
+                케이크가 빙글빙글 돌아가. <b>스패출러</b>로 <b>누른 채 문질러서</b> 크림을 펴 발라 줘
               </p>
               <Gauge value={coverPct} label={`${Math.round(coverPct * 100)}%`} />
+            </>
+          )}
+          {stage === 'pipe' && (
+            <>
+              <p className="cake-tip">
+                윗면을 <b>꾹 누르고 있으면</b> 크림이 몽글몽글 커져. 테두리에 빙 둘러 짜 봐!
+              </p>
+              <Gauge value={1 - dollops.length / DOLLOP_MAX} label={`크림 ${DOLLOP_MAX - dollops.length}번 남음`} />
+              <button className="felt cake-btn soft" onClick={() => setDollops((l) => l.slice(0, -1))} disabled={dollops.length === 0}>
+                ↩ 되돌리기
+              </button>
             </>
           )}
           {stage === 'top' && (
@@ -225,23 +346,39 @@ function CakeSession() {
                   {available.map((id) => {
                     const left = TOPPING_STOCK[id] - used(id)
                     return (
-                      <button key={id} className={`felt topping-btn${selected === id ? ' on' : ''}`} onClick={() => setSelected(id)} disabled={left <= 0}>
+                      <button
+                        key={id}
+                        className={`felt topping-btn${selected === id ? ' on' : ''}`}
+                        onClick={() => setSelected(id)}
+                        disabled={left <= 0}
+                      >
                         <img src={`/items/${id}.png`} alt="" />
                         <span>{ITEMS[id].name}</span>
                         <b>{left}</b>
                       </button>
                     )
                   })}
-                  <button className="felt cake-btn soft" onClick={() => setToppings((l) => l.slice(0, -1))} disabled={toppings.length === 0}>
-                    ↩ 되돌리기
-                  </button>
+                  <div className="topping-tools">
+                    <button className="felt cake-btn soft mini" onClick={() => rotate(-Math.PI / 8)} title="왼쪽으로 돌리기 (Q)">
+                      ⟲ <kbd>Q</kbd>
+                    </button>
+                    <button className="felt cake-btn soft mini" onClick={() => rotate(Math.PI / 8)} title="오른쪽으로 돌리기 (E)">
+                      ⟳ <kbd>E</kbd>
+                    </button>
+                    <button className={`felt cake-btn soft mini${lay ? ' on' : ''}`} onClick={() => setLay((l) => !l)} title="세우기/눕히기 (R)">
+                      {lay ? '눕힘' : '세움'} <kbd>R</kbd>
+                    </button>
+                    <button className="felt cake-btn soft mini" onClick={() => setToppings((l) => l.slice(0, -1))} disabled={toppings.length === 0}>
+                      ↩
+                    </button>
+                  </div>
                 </div>
               )}
             </>
           )}
           {stage !== 'bake' || grade ? (
             <button className="felt cake-btn go" onClick={goNext} disabled={!canNext}>
-              {stage === 'top' ? '완성! 🎉' : '다음 →'} <kbd>Enter</kbd>
+              {stepIndex === steps.length - 1 ? '완성! 🎉' : '다음 →'} <kbd>Enter</kbd>
             </button>
           ) : null}
         </footer>
@@ -259,12 +396,24 @@ function Gauge({ value, label }: { value: number; label: string }) {
   )
 }
 
-const ZONE_COLOR: Record<BakeGrade, string> = { raw: '#f4dfae', good: '#e8b86c', perfect: '#7fc08e', burnt: '#8c5c3c' }
+const ZONE_COLOR: Record<BakeGrade, string> = {
+  raw: '#f4dfae',
+  good: '#e8b86c',
+  perfect: '#7fc08e',
+  burnt: '#8c5c3c',
+}
 function BakeGauge({ value }: { value: number }) {
   return (
     <div className="gauge bake">
       {BAKE_ZONES.map((z) => (
-        <i key={z.from} style={{ left: `${z.from * 100}%`, width: `${(z.to - z.from) * 100}%`, background: ZONE_COLOR[z.grade] }} />
+        <i
+          key={z.from}
+          style={{
+            left: `${z.from * 100}%`,
+            width: `${(z.to - z.from) * 100}%`,
+            background: ZONE_COLOR[z.grade],
+          }}
+        />
       ))}
       <b className="marker" style={{ left: `${value * 100}%` }} />
     </div>
@@ -272,20 +421,24 @@ function BakeGauge({ value }: { value: number }) {
 }
 
 // ───────────────────────────────── 카메라 & 조리대
-const CAM: Record<Stage, { pos: [number, number, number]; look: [number, number, number] }> = {
+type View = Exclude<Stage, 'prep'> | 'wash' | 'cut'
+const CAM: Record<View, { pos: [number, number, number]; look: [number, number, number] }> = {
   mix: { pos: [0, 2.3, 1.7], look: [0, 0.3, 0] },
   bake: { pos: [0, 1.15, 3.7], look: [0, 0.72, 0] },
+  wash: { pos: [0, 2.2, 1.55], look: [0, 0.4, 0] },
+  cut: { pos: [0, 1.45, 1.25], look: [0, 0.08, 0] },
   frost: { pos: [0, 1.5, 2.0], look: [0, 0.32, 0] },
-  top: { pos: [0, 2.0, 1.25], look: [0, 0.3, 0] },
+  pipe: { pos: [0, 1.85, 1.45], look: [0, 0.32, 0] },
+  top: { pos: [0, 1.85, 1.3], look: [0, 0.32, 0] },
 }
 const lookTmp = new Vector3()
-function CameraRig({ stage }: { stage: Stage }) {
+function CameraRig({ view }: { view: View }) {
   const { camera } = useThree()
   const look = useRef(new Vector3(...CAM.mix.look))
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-4 * Math.min(dt, 0.05))
-    camera.position.lerp(lookTmp.set(...CAM[stage].pos), k)
-    look.current.lerp(lookTmp.set(...CAM[stage].look), k)
+    camera.position.lerp(lookTmp.set(...CAM[view].pos), k)
+    look.current.lerp(lookTmp.set(...CAM[view].look), k)
     camera.lookAt(look.current)
   })
   return null
@@ -300,22 +453,15 @@ function Counter() {
   )
 }
 
-/** 눌렀다 뗐는지 (캔버스 밖에서 떼도) */
-function usePointerDown() {
-  const downRef = useRef(false)
-  useEffect(() => {
-    const up = () => (downRef.current = false)
-    window.addEventListener('pointerup', up)
-    return () => window.removeEventListener('pointerup', up)
-  }, [])
-  return downRef
-}
-
 // ───────────────────────────────── ① 반죽 젓기
 const LUMPS = Array.from({ length: 16 }, (_, i) => {
   const a = i * 2.39
   const r = 0.08 + ((i * 7) % 10) * 0.035
-  return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.05 + ((i * 3) % 4) * 0.012 }
+  return {
+    x: Math.cos(a) * r,
+    z: Math.sin(a) * r,
+    s: 0.05 + ((i * 3) % 4) * 0.012,
+  }
 })
 function MixScene({ progress, onStir }: { progress: number; onStir: (delta: number) => void }) {
   const whisk = useRef<Group>(null)
@@ -431,126 +577,6 @@ function BakeScene({ bake, running, onTick, onBurnt }: { bake: number; running: 
         <planeGeometry args={[1.25, 0.78]} />
       </mesh>
       <pointLight position={[0, 1.05, 0.25]} color="#ff9c55" intensity={running ? 3 + bake * 4 : 1} distance={2.5} decay={1.5} />
-    </group>
-  )
-}
-
-// ───────────────────────────────── ③ 크림 바르기
-function paintSlot(arr: Float32Array, base: number, idx: number, amount: number) {
-  for (const [o, k] of [
-    [0, 1],
-    [-1, 0.55],
-    [1, 0.55],
-  ] as const) {
-    const i = (idx + o + CREAM_SLOTS) % CREAM_SLOTS
-    arr[base + i] = Math.min(1, arr[base + i] + amount * k)
-  }
-}
-
-function FrostScene({ bake, side, top, onPaint }: { bake: number; side: Float32Array; top: Float32Array; onPaint: () => void }) {
-  const table = useRef<Group>(null)
-  const bag = useRef<Group>(null)
-  const downRef = usePointerDown()
-  const local = useMemo(() => new Vector3(), [])
-
-  useFrame((_, dt) => {
-    if (table.current) table.current.rotation.y += Math.min(dt, 0.05) * 0.7
-  })
-
-  const move = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation()
-    bag.current?.position.set(e.point.x, e.point.y + 0.02, e.point.z)
-    if (!downRef.current || !table.current) return
-    local.copy(e.point)
-    table.current.worldToLocal(local)
-    const a01 = (Math.atan2(local.z, local.x) + Math.PI) / (Math.PI * 2)
-    const idx = Math.floor(a01 * CREAM_SLOTS) % CREAM_SLOTS
-    const r = Math.hypot(local.x, local.z)
-    if (local.y > 0.3 && r < 0.46) paintSlot(top, r < 0.27 ? 0 : CREAM_SLOTS, idx, 0.45)
-    else paintSlot(side, 0, idx, 0.45)
-    onPaint()
-  }
-
-  return (
-    <group>
-      {/* 돌림판 */}
-      <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.66, 0.7, 0.08, 48]} />
-        <Felt color="#a9cfe6" />
-      </mesh>
-      <group ref={table} position={[0, 0.08, 0]} onPointerMove={move} onPointerDown={(e) => ((downRef.current = true), move(e))}>
-        <CakeModel bake={bake} showCream coverSide={side} coverTop={top} />
-      </group>
-      {/* 짤주머니 */}
-      <group ref={bag} position={[0.3, 0.6, 0.3]}>
-        <mesh position={[0, 0.2, 0]} rotation-z={0.3}>
-          <coneGeometry args={[0.1, 0.36, 20]} />
-          <Felt color="#fbf1e3" />
-        </mesh>
-      </group>
-    </group>
-  )
-}
-
-// ───────────────────────────────── ④ 토핑
-function TopScene({
-  bake,
-  showCream,
-  side,
-  top,
-  toppings,
-  selected,
-  onPlace,
-}: {
-  bake: number
-  showCream: boolean
-  side: Float32Array
-  top: Float32Array
-  toppings: Topping[]
-  selected: ToppingId | null
-  onPlace: (t: Topping) => void
-}) {
-  const [hover, setHover] = useState<{ x: number; z: number } | null>(null)
-  const rot = useRef(0)
-
-  const toLocal = (e: ThreeEvent<PointerEvent>) => {
-    const x = e.point.x
-    const z = e.point.z
-    if (e.point.y < CAKE_TOP - 0.1 || Math.hypot(x, z) > 0.42) return null
-    return { x, z }
-  }
-
-  return (
-    <group>
-      <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.66, 0.7, 0.08, 48]} />
-        <Felt color="#a9cfe6" />
-      </mesh>
-      <group
-        position={[0, 0.08, 0]}
-        onPointerMove={(e) => {
-          e.stopPropagation()
-          const p = toLocal(e)
-          setHover(p ? { x: p.x, z: p.z } : null)
-        }}
-        onPointerLeave={() => setHover(null)}
-        onPointerDown={(e) => {
-          e.stopPropagation()
-          const p = toLocal(e)
-          if (!p || !selected) return
-          rot.current += 1.3
-          onPlace({ id: selected, x: p.x, z: p.z, rot: rot.current })
-        }}
-      >
-        <CakeModel bake={bake} showCream={showCream} coverSide={side} coverTop={top} toppings={toppings} />
-      </group>
-      {/* 놓을 자리 미리 보기 */}
-      {hover && selected && (
-        <mesh position={[hover.x, 0.08 + CAKE_TOP + 0.005, hover.z]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[0.035, 0.05, 24]} />
-          <meshBasicMaterial color="#d65a4f" transparent opacity={0.7} />
-        </mesh>
-      )}
     </group>
   )
 }

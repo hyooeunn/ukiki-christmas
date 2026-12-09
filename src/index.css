@@ -1067,3 +1067,19 @@ kbd {
 .topping-btn:disabled {
   opacity: 0.4;
 }
+.topping-tools {
+  display: flex;
+  gap: 6px;
+  margin-left: 6px;
+}
+.cake-btn.mini {
+  padding: 9px 12px;
+  font-size: 13px;
+  gap: 5px;
+}
+.cake-btn.mini kbd {
+  font-size: 10px;
+}
+.cake-btn.soft.on {
+  --c: #f6d9a8;
+}
