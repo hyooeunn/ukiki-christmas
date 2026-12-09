@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from 'react'
+import { FRIEND_BY_ID, FRIENDS } from '../game/friendsData'
+import { PARTY_TIME, useGame } from '../game/store'
+import { ENDING_INFO, judgeFriend } from './script'
+import { camera as photoCam } from './stage'
+
+/**
+ * 🎉 파티 화면 (대사 상자 · 사진 찍기 · 엔딩 폴라로이드)
+ * Space / Enter / 클릭으로 다음 대사.
+ */
+
+const NAME = (id: string | null) => (id === null ? '' : id === 'me' ? '몽숭이' : FRIEND_BY_ID[id as keyof typeof FRIEND_BY_ID].name)
+/** 친구들이 다 들어올 때까지는 첫 대사를 못 넘겨요 */
+const ARRIVE_MS = 4200
+
+export function PartyUI() {
+  const party = useGame((s) => s.party)
+  if (!party) return null
+  if (party.step >= party.steps.length) return <EndingCard />
+  return <Dialogue />
+}
+
+function Dialogue() {
+  const party = useGame((s) => s.party!)
+  const next = useGame((s) => s.nextPartyStep)
+  const setPhoto = useGame((s) => s.setPartyPhoto)
+  const step = party.steps[party.step]
+  const [shown, setShown] = useState(0)
+  const [flash, setFlash] = useState(false)
+  const opened = useRef(0)
+  useEffect(() => {
+    opened.current = performance.now()
+  }, [])
+  const isPhoto = step.focus === 'photo'
+
+  // 한 글자씩 톡톡
+  const [stepSeen, setStepSeen] = useState(party.step)
+  if (stepSeen !== party.step) {
+    setStepSeen(party.step)
+    setShown(0)
+  }
+  useEffect(() => {
+    const id = setInterval(() => setShown((n) => (n >= step.text.length ? n : n + 1)), 28)
+    return () => clearInterval(id)
+  }, [step])
+
+  const advance = () => {
+    if (shown < step.text.length) return setShown(step.text.length)
+    if (party.step === 0 && performance.now() - opened.current < ARRIVE_MS) return
+    if (isPhoto) {
+      // 찰칵! — 하얗게 번쩍이기 전에 화면을 담아요
+      setPhoto(photoCam.capture())
+      setFlash(true)
+      setTimeout(next, 650)
+      return
+    }
+    next()
+  }
+  const advanceRef = useRef(advance)
+  useEffect(() => {
+    advanceRef.current = advance
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault()
+        advanceRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const avatar = step.speaker === null ? null : `/avatars/${step.speaker === 'me' ? 'monsoong' : step.speaker}.png`
+  return (
+    <div className="party-layer" onClick={advance}>
+      {flash && <div className="photo-flash" />}
+      {isPhoto && !flash && <div className="photo-frame-guide" />}
+      <div className="felt party-dialogue">
+        {avatar ? (
+          <span className="felt who">
+            <img src={avatar} alt="" />
+          </span>
+        ) : (
+          <span className="felt who bell">🔔</span>
+        )}
+        <div className="said">
+          {step.speaker !== null && <b>{NAME(step.speaker)}</b>}
+          <p>{step.text.slice(0, shown)}</p>
+        </div>
+        <span className="next-hint">
+          {isPhoto ? '📸 찰칵' : '다음'} <kbd>Space</kbd>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function EndingCard() {
+  const party = useGame((s) => s.party!)
+  const state = useGame()
+  const info = ENDING_INFO[party.ending]
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 400)
+    return () => clearTimeout(t)
+  }, [])
+  const save = () => {
+    if (!party.photo) return
+    const a = document.createElement('a')
+    a.href = party.photo
+    a.download = '우끼끼-크리스마스.jpg'
+    a.click()
+  }
+  return (
+    <div className={`ending${show ? ' show' : ''}`}>
+      <div className="polaroid">
+        {party.photo ? <img src={party.photo} alt="단체사진" /> : <div className="no-photo">📸</div>}
+        <p className="caption">2026.12.25 · 몽숭이네 크리스마스 파티</p>
+      </div>
+      <div className="felt ending-card">
+        <span className="ending-kicker">ENDING · {party.happy}/4명 만족</span>
+        <h2>{info.title}</h2>
+        <p>{info.sub}</p>
+        <ul className="ending-friends">
+          {FRIENDS.map((f) => {
+            const r = judgeFriend(f.id, state)
+            return (
+              <li key={f.id} className={r.happy ? 'happy' : 'sad'}>
+                <img src={`/avatars/${f.id}.png`} alt="" />
+                <span>
+                  {f.name} {r.happy ? '💖' : '💧'}
+                </span>
+                <em>{f.wishLabel}</em>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="ending-actions">
+          <button className="felt cake-btn go" onClick={save} disabled={!party.photo}>
+            📥 사진 저장
+          </button>
+          <button className="felt cake-btn soft" onClick={() => location.reload()}>
+            처음부터
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** 7시가 되면 (다른 화면을 닫은 뒤) 띵동 */
+export function PartyTrigger() {
+  useEffect(
+    () =>
+      useGame.subscribe((g) => {
+        if (g.party || !g.started || g.minutes < PARTY_TIME) return
+        if (g.cakeOpen || g.treeOpen || g.snowmanOpen || g.shopOpen || g.checkoutOpen) return
+        g.startParty()
+      }),
+    [],
+  )
+  return null
+}

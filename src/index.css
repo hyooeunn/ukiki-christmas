@@ -1402,3 +1402,216 @@ kbd {
 .guide-chip kbd {
   font-size: 10px;
 }
+
+/* 🎉 파티 */
+.party-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  cursor: pointer;
+}
+.party-dialogue {
+  --c: #fffaf3;
+  --r: 26px;
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(760px, calc(100vw - 40px));
+  padding: 18px 24px;
+  transform: translateX(-50%);
+  animation: title-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.party-dialogue .who {
+  --c: #ffe9cf;
+  --r: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  font-size: 34px;
+}
+.party-dialogue .who img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+.party-dialogue .said {
+  flex: 1;
+  min-height: 56px;
+}
+.party-dialogue .said b {
+  display: block;
+  margin-bottom: 4px;
+  color: #b0493f;
+  font-size: 14px;
+}
+.party-dialogue .said p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.party-dialogue .next-hint {
+  align-self: flex-end;
+  color: #a8875a;
+  font-size: 12px;
+  font-weight: 700;
+  animation: title-bob 1.4s ease-in-out infinite;
+}
+.emote {
+  font-size: 34px;
+  animation: emote-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), title-bob 1.2s 0.6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 4px rgba(60, 30, 20, 0.25));
+  pointer-events: none;
+}
+@keyframes emote-pop {
+  from {
+    transform: scale(0) translateY(20px);
+  }
+}
+.photo-frame-guide {
+  position: absolute;
+  inset: 10vh 14vw 22vh;
+  border: 3px dashed rgba(255, 250, 243, 0.8);
+  border-radius: 18px;
+  pointer-events: none;
+}
+.photo-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: flash 0.65s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 🎞️ 엔딩 */
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 24px;
+  background: rgba(36, 28, 48, 0);
+  transition: background 0.8s ease;
+}
+.ending.show {
+  background: rgba(36, 28, 48, 0.55);
+}
+.polaroid {
+  width: min(520px, 46vw);
+  padding: 16px 16px 20px;
+  background: #fffdf8;
+  border-radius: 6px;
+  box-shadow: 0 24px 50px rgba(20, 10, 30, 0.45);
+  transform: rotate(-4deg) translateY(40px) scale(0.9);
+  opacity: 0;
+  transition:
+    transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.6s ease;
+}
+.ending.show .polaroid {
+  transform: rotate(-4deg);
+  opacity: 1;
+}
+.polaroid img,
+.polaroid .no-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #e8e0d6;
+}
+.polaroid .no-photo {
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+}
+.polaroid .caption {
+  margin: 14px 4px 0;
+  color: #6b5446;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.ending-card {
+  --c: #fffaf3;
+  --r: 28px;
+  width: min(380px, 40vw);
+  padding: 28px 28px 24px;
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    transform 0.8s 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.6s 0.25s ease;
+}
+.ending.show .ending-card {
+  opacity: 1;
+  transform: none;
+}
+.ending-kicker {
+  color: #b0493f;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.ending-card h2 {
+  margin: 6px 0 4px;
+  font-size: 32px;
+  font-weight: 900;
+}
+.ending-card > p {
+  margin: 0 0 16px;
+  color: #8a6a55;
+  font-weight: 600;
+}
+.ending-friends {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.ending-friends li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #fbf1e6;
+  font-weight: 700;
+}
+.ending-friends li.sad {
+  opacity: 0.6;
+}
+.ending-friends img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.ending-friends em {
+  color: #a8875a;
+  font-size: 12px;
+  font-style: normal;
+}
+.ending-actions {
+  display: flex;
+  gap: 10px;
+}
