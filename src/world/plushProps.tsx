@@ -1,6 +1,9 @@
+import type { ThreeElements } from '@react-three/fiber'
 import { CylinderCollider, RigidBody } from '@react-three/rapier'
-import { Color } from 'three'
-import { sdRoundCone, sdSphere, smin, smoothstep, type Bounds } from '../sdf/sdf'
+import { useGame } from '../game/store'
+import { TreeDecor, WorldTreeGlow } from '../tree/TreeDecor'
+import { sdSphere, smin } from '../sdf/sdf'
+import { plainPineGeometry, SNOW, snowPineGeometry } from './pineShape'
 import { buildGeometry, lazy } from './geometry'
 import { Felt, SoftBox } from './soft'
 
@@ -8,36 +11,6 @@ import { Felt, SoftBox } from './soft'
  * 맵 소품도 몽숭이처럼 SDF로 녹여 붙여서 만든 말랑한 모양이에요.
  * 지오메트리는 종류별로 한 번만 만들고 공유해요.
  */
-
-// ── 소나무 (층층이 녹아 붙은 몽글몽글한 원뿔) ──
-const TIERS = [
-  { a: 0.95, b: 1.9, ra: 0.78, rb: 0.14 },
-  { a: 1.55, b: 2.5, ra: 0.6, rb: 0.1 },
-  { a: 2.1, b: 3.0, ra: 0.42, rb: 0.07 },
-]
-function pineSdf(x: number, y: number, z: number) {
-  let s = sdRoundCone(x, y, z, [0, 0, 0], [0, 0.9, 0], 0.18, 0.14)
-  for (const t of TIERS) s = smin(s, sdRoundCone(x, y, z, [0, t.a, 0], [0, t.b, 0], t.ra, t.rb), 0.14)
-  return s
-}
-const PINE_BOUNDS: Bounds = { min: [-0.95, -0.05, -0.95], max: [0.95, 3.15, 0.95] }
-
-const GREEN = new Color('#4f9a6e')
-const SNOW = new Color('#fbfbf8')
-const BARK = new Color('#8a5a3b')
-
-const snowPineGeometry = lazy(() =>
-  buildGeometry(pineSdf, PINE_BOUNDS, 0.045, (x, y, z, _nx, ny, _nz, out) => {
-    if (y < 0.55 && Math.hypot(x, z) < 0.3) return out.copy(BARK)
-    out.copy(GREEN).lerp(SNOW, smoothstep(0.45, 0.7, ny))
-  }),
-)
-const plainPineGeometry = lazy(() =>
-  buildGeometry(pineSdf, PINE_BOUNDS, 0.04, (x, y, z, _nx, _ny, _nz, out) => {
-    if (y < 0.55 && Math.hypot(x, z) < 0.3) return out.copy(BARK)
-    out.copy(GREEN)
-  }),
-)
 
 // ── 눈사람 (두 덩이가 녹아 붙은) ──
 function snowmanSdf(x: number, y: number, z: number) {
@@ -64,15 +37,27 @@ export function Pine({ position }: { position: [number, number, number] }) {
   )
 }
 
-/** 거실 트리 (아직 장식 없음 — 꾸미기 단계에서 채워져요) */
+/** 화분 + 트리 몸통 (거실과 꾸미기 화면이 똑같이 써요) */
+export function TreeBody({ pine }: { pine?: Omit<ThreeElements['mesh'], 'geometry'> }) {
+  return (
+    <group>
+      <SoftBox size={[1, 0.62, 1]} position={[0, 0.31, 0]} color="#c8664a" />
+      <mesh geometry={plainPineGeometry()} position={[0, 0.45, 0]} scale={0.95} castShadow receiveShadow {...pine}>
+        <Felt color="#ffffff" vertexColors />
+      </mesh>
+    </group>
+  )
+}
+
+/** 거실 트리 — 꾸미면 장식이 달리고, 스위치를 켜면 반짝 */
 export function LivingTree({ position }: { position: [number, number, number] }) {
+  const tree = useGame((s) => s.tree)
   return (
     <RigidBody type="fixed" colliders={false} position={position}>
       <CylinderCollider args={[1.8, 0.9]} position={[0, 1.8, 0]} />
-      <SoftBox size={[1, 0.62, 1]} position={[0, 0.31, 0]} color="#c8664a" />
-      <mesh geometry={plainPineGeometry()} position={[0, 0.45, 0]} scale={0.95} castShadow receiveShadow>
-        <Felt color="#ffffff" vertexColors />
-      </mesh>
+      <TreeBody />
+      {tree && <TreeDecor tree={tree} />}
+      <WorldTreeGlow />
     </RigidBody>
   )
 }
