@@ -1,11 +1,11 @@
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { Color, type MeshPhysicalMaterial } from 'three'
-import { CREAM_SLOTS, type Topping } from '../game/cake'
+import { Color, MeshPhysicalMaterial } from 'three'
+import { CREAM_SLOTS, type Dollop, type Topping, type ToppingId } from '../game/cake'
 import { CAKE_TOP, spongeColor } from './cakeShape'
-import { ItemModel } from '../items/ItemModel'
-import { sdEllipsoid, sdRoundBox, sdRoundCylinder, sdSphere, smax, smin, smoothstep } from '../sdf/sdf'
-import { createFelt } from '../world/felt'
+import { berryGeometry, berryHalfGeometry, chocoGeometry, rosetteGeometry } from './fruitShapes'
+import { sdEllipsoid, sdRoundCylinder, smax, smin } from '../sdf/sdf'
+import { createFelt, getFelt } from '../world/felt'
 import { buildGeometry, lazy } from '../world/geometry'
 
 /**
@@ -26,48 +26,17 @@ const spongeGeometry = lazy(() =>
   ),
 )
 
-/** 크림 껍질: 스펀지를 감싸는 두께 + 윗가장자리 짤주머니 방울 */
+/** 크림 껍질: 스펀지를 감싸는 얇은 두께 (장식 크림은 짤주머니 단계에서 직접 짜요) */
 const creamGeometry = lazy(() =>
   buildGeometry(
     (x, y, z) => {
-      let outer = smin(sdRoundCylinder(x, y, z, [0, 0.175, 0], 0.535, 0.19, 0.075), sdEllipsoid(x, y, z, [0, 0.3, 0], [0.45, 0.075, 0.45]), 0.08)
-      // 윗가장자리 크림 방울
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2
-        outer = smin(outer, sdSphere(x, y, z, [Math.cos(a) * 0.45, 0.37, Math.sin(a) * 0.45], 0.055), 0.03)
-      }
+      const outer = smin(sdRoundCylinder(x, y, z, [0, 0.175, 0], 0.535, 0.19, 0.075), sdEllipsoid(x, y, z, [0, 0.3, 0], [0.45, 0.075, 0.45]), 0.08)
       const inner = smin(sdRoundCylinder(x, y, z, [0, 0.16, 0], 0.5, 0.16, 0.07), sdEllipsoid(x, y, z, [0, 0.27, 0], [0.42, 0.08, 0.42]), 0.08)
       return smax(smax(outer, -(inner + 0.004), 0.01), 0.008 - y, 0.01)
     },
     { min: [-0.6, -0.01, -0.6], max: [0.6, 0.45, 0.6] },
     0.012,
     (_x, _y, _z, _nx, _ny, _nz, out) => out.copy(WHITE),
-  ),
-)
-
-/** 토핑용 블루베리 한 알 */
-const berryGeometry = lazy(() =>
-  buildGeometry(
-    (x, y, z) => smax(sdEllipsoid(x, y, z, [0, 0.05, 0], [0.055, 0.05, 0.055]), -sdSphere(x, y, z, [0, 0.105, 0], 0.016), 0.01),
-    { min: [-0.07, -0.01, -0.07], max: [0.07, 0.11, 0.07] },
-    0.004,
-    (x, y, z, _nx, _ny, _nz, out) => out.set('#4a58a0').lerp(new Color('#2d335f'), 1 - smoothstep(0.022, 0.03, Math.hypot(x, y - 0.1, z))),
-  ),
-)
-
-/** 초콜릿 조각 — 크림에 비스듬히 꽂는 네모 판 (홈 하나) */
-const chocoGeometry = lazy(() =>
-  buildGeometry(
-    (x, y, z) =>
-      smax(
-        sdRoundBox(x, y, z, [0, 0.07, 0], [0.065, 0.075, 0.016], 0.012),
-        -sdRoundBox(x, y, z, [0, 0.07, 0.03], [0.002, 0.08, 0.02], 0.006),
-        0.006,
-      ),
-    { min: [-0.09, -0.02, -0.04], max: [0.09, 0.17, 0.04] },
-    0.004,
-    (_x, y, _z, _nx, _ny, nz, out) =>
-      out.set('#6b3d24').lerp(new Color('#4a2716'), smoothstep(0.4, 0.9, Math.abs(nz)) * 0.5 + smoothstep(0.1, 0.14, y) * 0.15),
   ),
 )
 
@@ -127,9 +96,52 @@ type Props = Omit<ThreeElements['group'], 'children'> & {
   coverSide?: Float32Array
   coverTop?: Float32Array
   toppings?: Topping[]
+  dollops?: Dollop[]
 }
 
-export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverTop, toppings = [], ...group }: Props) {
+const berryMat = new MeshPhysicalMaterial({
+  vertexColors: true,
+  roughness: 0.9,
+  sheen: 0.6,
+  sheenColor: '#b9c3ff',
+})
+const chocoMat = new MeshPhysicalMaterial({
+  vertexColors: true,
+  roughness: 0.55,
+  sheen: 0.3,
+  sheenColor: '#c08a63',
+})
+const halfMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.45 })
+const STRAW_SCALE = 0.3
+
+/** 토핑 하나 — 바닥이 y=0, 앞(+z)으로 보는 방향 */
+export function ToppingModel({ id, lay = false }: { id: ToppingId; lay?: boolean }) {
+  if (id === 'blueberry') return <mesh geometry={berryGeometry()} material={berryMat} castShadow />
+  if (id === 'chocolate')
+    return (
+      <group scale={0.75}>
+        {lay ? (
+          <mesh geometry={chocoGeometry()} material={chocoMat} rotation-x={-Math.PI / 2} position={[0, 0.012, 0.07]} castShadow />
+        ) : (
+          <mesh geometry={chocoGeometry()} material={chocoMat} rotation-x={-0.35} position-y={-0.01} castShadow />
+        )}
+      </group>
+    )
+  // 반 자른 딸기: 세우면 뾰족한 끝이 위로 + 단면이 앞으로, 눕히면 단면이 위로
+  return (
+    <group scale={STRAW_SCALE}>
+      {lay ? (
+        <mesh geometry={berryHalfGeometry()} material={halfMat} rotation-x={-Math.PI / 2} position={[0, 0.14, 0.17]} castShadow />
+      ) : (
+        <mesh geometry={berryHalfGeometry()} material={halfMat} rotation={[Math.PI, Math.PI, 0]} position-y={0.3} castShadow />
+      )}
+    </group>
+  )
+}
+
+const rosetteMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.55 })
+
+export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverTop, toppings = [], dollops = [], ...group }: Props) {
   const sponge = useMemo(() => createFelt('#f4dfae', { fuzz: 0.8, grain: 1.6 }), [])
   const side = useMemo(() => coverSide ?? new Float32Array(CREAM_SLOTS), [coverSide])
   const top = useMemo(() => coverTop ?? new Float32Array(CREAM_SLOTS * 2), [coverTop])
@@ -150,21 +162,21 @@ export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverT
     <group {...group}>
       <mesh geometry={spongeGeometry()} material={sponge} scale={[1, 0.5 + 0.5 * rise, 1]} castShadow receiveShadow />
       {showCream && <mesh geometry={creamGeometry()} material={cream} castShadow receiveShadow />}
+      {dollops.map((d, i) => (
+        <mesh
+          key={i}
+          geometry={rosetteGeometry()}
+          material={rosetteMat}
+          position={[d.x, d.y, d.z]}
+          rotation-y={d.rot}
+          scale={d.s}
+          castShadow
+          receiveShadow
+        />
+      ))}
       {toppings.map((t, i) => (
-        <group key={i} position={[t.x, CAKE_TOP - 0.03, t.z]} rotation-y={t.rot}>
-          {t.id === 'blueberry' ? (
-            <mesh geometry={berryGeometry()} castShadow>
-              <meshPhysicalMaterial vertexColors roughness={0.9} sheen={0.6} sheenColor="#b9c3ff" />
-            </mesh>
-          ) : t.id === 'chocolate' ? (
-            <mesh geometry={chocoGeometry()} rotation-x={-0.35} position-y={-0.01} castShadow>
-              <meshPhysicalMaterial vertexColors roughness={0.55} sheen={0.3} sheenColor="#c08a63" />
-            </mesh>
-          ) : (
-            <group scale={0.3}>
-              <ItemModel id={t.id} />
-            </group>
-          )}
+        <group key={i} position={[t.x, t.y ?? CAKE_TOP - 0.03, t.z]} rotation-y={t.rot}>
+          <ToppingModel id={t.id} lay={t.lay} />
         </group>
       ))}
     </group>

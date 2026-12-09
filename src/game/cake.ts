@@ -4,7 +4,11 @@ import type { ItemId } from './items'
 
 export type ToppingId = 'strawberry' | 'chocolate' | 'blueberry'
 
-export type Topping = { id: ToppingId; x: number; z: number; rot: number }
+/** y: 놓인 높이(크림 송이 위에 올리면 더 높아요), lay: 눕혀 놓기 */
+export type Topping = { id: ToppingId; x: number; y?: number; z: number; rot: number; lay?: boolean }
+
+/** 짤주머니로 짠 크림 한 송이 */
+export type Dollop = { x: number; y: number; z: number; s: number; rot: number }
 
 export type BakeGrade = 'raw' | 'good' | 'perfect' | 'burnt'
 
@@ -17,6 +21,8 @@ export type CakeResult = {
   /** 크림 칠한 자리 (식탁 위 케이크를 똑같이 그리기 위해) */
   coverSide: number[]
   coverTop: number[]
+  /** 짤주머니로 짠 크림 */
+  dollops?: Dollop[]
   toppings: Topping[]
 }
 
@@ -38,6 +44,9 @@ export const BAKE_ZONES: { from: number; to: number; grade: BakeGrade }[] = [
   { from: 0.76, to: 0.88, grade: 'good' },
   { from: 0.88, to: 1, grade: 'burnt' },
 ]
+
+/** 짤주머니 하나로 짤 수 있는 송이 수 */
+export const DOLLOP_MAX = 28
 
 /** 산 물건 하나로 올릴 수 있는 토핑 개수 */
 export const TOPPING_STOCK: Record<ToppingId, number> = { strawberry: 8, chocolate: 6, blueberry: 14 }

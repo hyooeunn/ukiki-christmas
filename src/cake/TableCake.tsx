@@ -20,6 +20,7 @@ export function TableCake() {
         showCream={cake.cream !== null}
         coverSide={side}
         coverTop={top}
+        dollops={cake.dollops}
         toppings={cake.toppings}
         position={[0, 0.03, 0]}
         scale={0.62}
