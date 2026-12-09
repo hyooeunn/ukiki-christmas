@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { CAKE_INGREDIENTS, type CakeResult } from './cake'
 import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
+import { JOB_MINUTES, JOB_SECONDS, type JobState } from '../job/job'
 
 export type Phase = 'morning' | 'shopping' | 'cake' | 'decorate' | 'party' | 'ending'
 
@@ -43,6 +44,10 @@ type GameState = {
   cakeOpen: boolean
   cake: CakeResult | null
 
+  /** ☃️ 눈 치우기 알바 (하는 중이면 값이 있어요) */
+  job: JobState | null
+  jobsDone: number
+
   setPhase: (phase: Phase) => void
   advanceTime: (minutes: number) => void
   /** 개발용: 시각을 직접 바꾸기 */
@@ -73,6 +78,10 @@ type GameState = {
   openCake: () => void
   closeCake: () => void
   finishCake: (result: CakeResult) => void
+
+  startJob: () => void
+  earnJob: (coins: number) => void
+  endJob: () => void
 }
 
 /** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
@@ -103,6 +112,9 @@ export const useGame = create<GameState>((set, get) => ({
 
   cakeOpen: false,
   cake: null,
+
+  job: null,
+  jobsDone: 0,
 
   setPhase: (phase) => set({ phase }),
   advanceTime: (m) => set((s) => ({ minutes: Math.min(s.minutes + m, PARTY_TIME) })),
@@ -160,7 +172,7 @@ export const useGame = create<GameState>((set, get) => ({
   openCheckout: () => set({ checkoutOpen: true }),
   closeCheckout: () => set({ checkoutOpen: false }),
   checkout: () => {
-    const { basket, coins, inventory, minutes } = get()
+    const { basket, coins, inventory, minutes, shoppingDone, phase } = get()
     const total = totalPrice(basket)
     if (basket.length === 0 || total > coins) return false
     set({
@@ -169,9 +181,10 @@ export const useGame = create<GameState>((set, get) => ({
       basket: [],
       checkoutOpen: false,
       shoppingDone: true,
-      phase: 'cake',
-      // 장보기에 2시간
-      minutes: Math.min(minutes + 120, PARTY_TIME),
+      // 처음 장을 보면 케이크 차례, 알바로 번 돈으로 또 사러 오면 단계는 그대로
+      phase: phase === 'shopping' || phase === 'morning' ? 'cake' : phase,
+      // 첫 장보기 2시간, 다시 오면 30분
+      minutes: Math.min(minutes + (shoppingDone ? 30 : 120), PARTY_TIME),
     })
     return true
   },
@@ -187,6 +200,24 @@ export const useGame = create<GameState>((set, get) => ({
       inventory: s.inventory.filter((id) => !CAKE_INGREDIENTS.includes(id)),
       minutes: Math.min(s.minutes + 120, PARTY_TIME),
     })),
+
+  startJob: () => {
+    if (get().job) return
+    set({ job: { endsAt: performance.now() + JOB_SECONDS * 1000, earned: 0, cleared: 0 } })
+  },
+  earnJob: (coins) =>
+    set((s) => (s.job ? { job: { ...s.job, earned: s.job.earned + coins, cleared: s.job.cleared + 1 } } : {})),
+  endJob: () => {
+    const job = get().job
+    if (!job) return
+    set((s) => ({
+      job: null,
+      jobsDone: s.jobsDone + 1,
+      coins: s.coins + job.earned,
+      minutes: Math.min(s.minutes + JOB_MINUTES, PARTY_TIME),
+    }))
+    get().showToast(job.earned > 0 ? `☃️ 수고했어! 눈더미 ${job.cleared}개 → 🪙 +${job.earned}` : '☃️ 하나도 못 치웠어… 다음엔 눈더미 옆에 가 보자')
+  },
 }))
 
 export function formatClock(minutes: number) {
