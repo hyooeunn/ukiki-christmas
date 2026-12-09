@@ -1,6 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { PointLight } from 'three'
+import { AdditiveBlending, CanvasTexture, MeshBasicMaterial } from 'three'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../game/store'
 import { ShelfBody } from './decor/MartDecor'
@@ -72,7 +71,6 @@ export function Outdoor() {
         radius={1.4}
         onInteract={() => {
           const g = useGame.getState()
-          if (g.shoppingDone) return toast('🛍️ 장보기는 끝났어! 집에 가서 케이크를 만들자')
           if (g.basket.length === 0) return toast('🧺 아직 장바구니가 비어 있어!')
           g.openCheckout()
         }}
@@ -105,7 +103,6 @@ function Shelf({
         onInteract={() => {
           const g = useGame.getState()
           if (!g.phoneRead) return toast('📱 먼저 단톡방을 확인하자 (Tab)')
-          if (g.shoppingDone) return toast('🛍️ 장보기는 끝났어! 집으로 가자')
           g.openShop(kind)
         }}
       />
@@ -130,11 +127,26 @@ export function StreetLamp({ position }: { position: [number, number, number] })
   )
 }
 
-/** 가로등 불빛 — 전구 밝기(밤 정도)를 따라 켜져요 */
+/** 가로등 불빛 — 진짜 조명 대신 바닥에 둥근 빛 웅덩이 (조명 수를 줄여서 가볍게) */
+const poolMat = new MeshBasicMaterial({ map: poolTexture(), color: '#ffd590', transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })
+function poolTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  return new CanvasTexture(c)
+}
 function LampGlow() {
-  const light = useRef<PointLight>(null)
   useFrame(() => {
-    if (light.current) light.current.intensity = Math.max(0, lampBulbMaterial.emissiveIntensity - 0.3) * 2.6
+    poolMat.opacity = Math.max(0, lampBulbMaterial.emissiveIntensity - 0.3) * 0.22
   })
-  return <pointLight ref={light} position={[0, 3.1, 0.6]} color="#ffd590" intensity={0} distance={8} decay={1.3} />
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 0.4]} material={poolMat}>
+      <circleGeometry args={[2.4, 32]} />
+    </mesh>
+  )
 }
