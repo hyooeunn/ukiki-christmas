@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { PointLight } from 'three'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../game/store'
+import { ShelfBody } from './decor/MartDecor'
 import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
 import { Pine, Snowman } from './plushProps'
@@ -31,10 +32,7 @@ export function Outdoor() {
         [12, -9],
         [13, -2],
         [12.5, 4],
-        [-11, -25],
-        [11, -26],
         [-13, -30],
-        [13.5, -21],
       ].map(([x, z]) => (
         <Pine key={`${x},${z}`} position={[x, 0, z]} />
       ))}
@@ -57,9 +55,9 @@ export function Outdoor() {
       {/* 간판 (마트 뒷벽 위 — 마당에서도 보여요) */}
       <FeltSign text="🛒 동네 마트" position={[0, 3.75, -28]} />
 
-      <Shelf id="shelf-cake" label="케이크 재료" position={[-3.5, 0, -26.6]} colors={['#ff6b81', '#6b3e26', '#fffaf0', '#4a6fe3']} />
-      <Shelf id="shelf-deco" label="트리 장식" position={[0, 0, -26.6]} colors={['#ffd93d', '#e0393e', '#5bc0eb', '#c0c0c0']} />
-      <Shelf id="shelf-drink" label="음료" position={[3.5, 0, -26.6]} colors={['#7b4b2a', '#ffffff', '#ffe0b3', '#b07a4f']} />
+      <Shelf id="shelf-cake" label="케이크 재료" position={[-3.5, 0, -26.6]} kind="cake" />
+      <Shelf id="shelf-deco" label="트리 장식" position={[0, 0, -26.6]} kind="deco" />
+      <Shelf id="shelf-drink" label="음료" position={[3.5, 0, -26.6]} kind="drink" />
 
       {/* 계산대 */}
       <Solid position={[3.8, 0, -22.4]} size={[2.4, 1, 0.9]} color="#f4a259" />
@@ -79,28 +77,18 @@ function Shelf({
   id,
   label,
   position,
-  colors,
+  kind,
 }: {
   id: string
   label: string
   position: [number, number, number]
-  colors: string[]
+  kind: 'cake' | 'deco' | 'drink'
 }) {
   const toast = useGame((s) => s.showToast)
   const [x, , z] = position
   return (
     <>
-      <Solid position={position} size={[2.6, 1.8, 0.7]} color="#ffffff" />
-      {[0.6, 1.2].map((y) =>
-        colors.map((c, i) => (
-          <SoftBox
-            key={`${y}-${c}`}
-            size={[0.4, 0.4, 0.3]}
-            position={[x - 0.9 + i * 0.6, y + 0.2, z + 0.36]}
-            color={c}
-          />
-        )),
-      )}
+      <ShelfBody position={position} kind={kind} />
       <Interactable
         id={id}
         label={`${label} 고르기`}
@@ -112,7 +100,7 @@ function Shelf({
   )
 }
 
-function StreetLamp({ position }: { position: [number, number, number] }) {
+export function StreetLamp({ position }: { position: [number, number, number] }) {
   return (
     <RigidBody type="fixed" colliders={false} position={position}>
       <CuboidCollider args={[0.15, 1.6, 0.15]} position={[0, 1.6, 0]} />

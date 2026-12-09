@@ -1,6 +1,6 @@
 /*
- * 🧶 펠트 UI — 게임 속 인형 세계와 같은 재료로 만든 UI.
- * 검은 테두리 대신: 천 결(노이즈) + 바느질 스티치 + 폭신한 그림자.
+ * 🧸 털뭉치 UI — 게임 속 인형 세계와 같은 재료로 만든 UI.
+ * 검은 테두리 대신: 가장자리가 보송하게 일어난 털 + 매끈한 그라데이션 + 폭신한 그림자.
  */
 :root {
   --text: #5b3f2e;
@@ -11,17 +11,13 @@
   --brown-deep: #8c5c3c;
   --red: #d65a4f;
   --green: #5d9a6c;
-  --stitch-dark: rgba(128, 90, 62, 0.42);
-  --stitch-light: rgba(255, 248, 238, 0.85);
 
-  /* 펠트 천 결 */
-  --felt-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .14 .28 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --felt-fluff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .22 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-
-  /* 폭신한 그림자: 바깥은 부드럽게, 안쪽은 위가 밝고 아래가 살짝 어둡게 */
-  --puff:
-    0 8px 18px rgba(92, 58, 34, 0.2), 0 2px 4px rgba(92, 58, 34, 0.14),
-    inset 0 2px 1px rgba(255, 255, 255, 0.5), inset 0 -4px 8px rgba(110, 70, 40, 0.14);
+  /* 폭신한 그림자 */
+  --soft-shadow: 0 10px 22px rgba(92, 58, 34, 0.16), 0 3px 6px rgba(92, 58, 34, 0.1);
+  /* 털뭉치 음영: 위는 밝게, 아래는 살짝 어둡게 */
+  --plush-shade:
+    radial-gradient(130% 95% at 50% 0%, rgba(255, 255, 255, 0.42), transparent 58%),
+    radial-gradient(120% 90% at 50% 105%, rgba(90, 55, 30, 0.16), transparent 62%);
 
   font-family:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
@@ -49,29 +45,28 @@ canvas {
   outline: none;
 }
 
-/* ── 펠트 조각 공통 ──
- * --c: 천 색, --r: 둥글기, --stitch: 바느질 색
+/* ── 털뭉치 조각 공통 ──
+ * --c: 털 색, --r: 둥글기
+ * 배경은 ::before 에 그리고 보송 필터를 걸어서, 글자는 선명하고 가장자리만 털처럼 보여요.
  */
 .felt {
   --c: var(--cream);
   --r: 20px;
-  --stitch: var(--stitch-dark);
   position: relative;
+  isolation: isolate;
   border-radius: var(--r);
-  background-color: var(--c);
-  background-image: var(--felt-grain), var(--felt-fluff);
-  box-shadow: var(--puff);
+  box-shadow: var(--soft-shadow);
 }
-.felt::after {
+.felt::before {
   content: '';
   position: absolute;
-  inset: 5px;
-  border: 2px dashed var(--stitch);
-  border-radius: calc(var(--r) - 5px);
-  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--plush-shade), var(--c);
+  filter: url(#fuzz);
 }
 .felt.dark {
-  --stitch: var(--stitch-light);
   color: #fffaf3;
 }
 
@@ -98,21 +93,16 @@ canvas {
   font-weight: 700;
   transform: rotate(-1.2deg);
 }
-.objective::before {
-  content: '';
+.objective .pompom {
   position: absolute;
-  left: 13px;
+  left: 12px;
   top: 50%;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 50%, rgba(80, 30, 20, 0.55) 1.6px, transparent 2px),
-    radial-gradient(circle at 65% 50%, rgba(80, 30, 20, 0.55) 1.6px, transparent 2px), var(--red);
-  box-shadow:
-    0 2px 3px rgba(92, 58, 34, 0.3),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  background: radial-gradient(circle at 40% 30%, #f08b80, var(--red) 65%);
+  filter: url(#fuzz-sm);
 }
 .objective .label {
   display: block;
@@ -202,8 +192,7 @@ kbd {
   padding: 0 7px;
   margin-right: 3px;
   border-radius: 8px;
-  background-color: var(--cream);
-  background-image: var(--felt-grain);
+  background: linear-gradient(#fffaf3, var(--cream));
   box-shadow:
     0 3px 0 #e2c9ad,
     0 4px 6px rgba(92, 58, 34, 0.18),
@@ -234,12 +223,8 @@ kbd {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: var(--red);
-  background-image: var(--felt-grain);
-  box-shadow:
-    inset 0 0 0 3px var(--red),
-    inset 0 0 0 4.5px rgba(255, 240, 230, 0.75),
-    inset 0 -2px 3px rgba(80, 20, 10, 0.25);
+  background: radial-gradient(circle at 50% 30%, #ea7b70, var(--red) 70%);
+  box-shadow: inset 0 -2px 3px rgba(80, 20, 10, 0.2);
   color: white;
   font-size: 13px;
 }
@@ -254,7 +239,6 @@ kbd {
 .phone-badge {
   --c: var(--brown);
   --r: 50%;
-  --stitch: var(--stitch-light);
   position: fixed;
   z-index: 50;
   right: 22px;
@@ -265,6 +249,7 @@ kbd {
   height: 70px;
   padding: 0;
   border: none;
+  background: none;
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -289,12 +274,8 @@ kbd {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background-color: var(--red);
-  background-image: var(--felt-grain);
-  box-shadow:
-    0 2px 4px rgba(92, 58, 34, 0.3),
-    inset 0 0 0 2px var(--red),
-    inset 0 0 0 3.5px rgba(255, 240, 230, 0.8);
+  background: radial-gradient(circle at 50% 30%, #ea7b70, var(--red) 70%);
+  filter: url(#fuzz-sm);
   animation: ping 1.2s ease-in-out infinite;
 }
 @keyframes ping {
@@ -326,7 +307,6 @@ kbd {
 .phone {
   --c: var(--brown);
   --r: 48px;
-  --stitch: var(--stitch-light);
   display: flex;
   flex-direction: column;
   width: min(370px, 92vw);
@@ -347,19 +327,16 @@ kbd {
   width: 86px;
   height: 86px;
   border-radius: 50%;
-  background-color: var(--brown);
-  background-image: var(--felt-grain), var(--felt-fluff);
-  box-shadow: var(--puff);
-  z-index: -1;
+  background: var(--plush-shade), var(--brown);
+  filter: url(#fuzz);
+  z-index: -2;
 }
 .phone .ear::after {
   content: '';
   position: absolute;
   inset: 17px;
   border-radius: 50%;
-  background-color: #f3d2b3;
-  background-image: var(--felt-grain);
-  box-shadow: inset 0 3px 6px rgba(110, 70, 40, 0.22);
+  background: radial-gradient(circle at 50% 70%, #f7dcc0, #e9c09d);
 }
 .phone .ear.left {
   left: -44px;
@@ -376,9 +353,16 @@ kbd {
   flex-direction: column;
   min-height: 0;
   padding: 10px 8px 10px;
-  box-shadow:
-    inset 0 4px 10px rgba(110, 70, 40, 0.22),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+}
+.bubble-text {
+  box-shadow: 0 4px 10px rgba(92, 58, 34, 0.1);
+}
+.phone-screen::before {
+  background:
+    radial-gradient(120% 40% at 50% 0%, rgba(110, 70, 40, 0.12), transparent 70%),
+    var(--cream);
+  filter: url(#fuzz-sm);
 }
 .phone-notch {
   width: 70px;
@@ -393,7 +377,7 @@ kbd {
   align-items: center;
   gap: 10px;
   padding: 6px 12px 12px;
-  border-bottom: 2px dashed var(--stitch-dark);
+  border-bottom: 2px solid rgba(160, 120, 90, 0.18);
 }
 .phone-header .faces {
   display: flex;
@@ -401,8 +385,7 @@ kbd {
 .phone-header .faces .avatar {
   width: 30px;
   height: 30px;
-  margin-left: -9px;
-  box-shadow: 0 0 0 2px var(--cream);
+  margin-left: -8px;
 }
 .phone-header .faces .avatar:first-child {
   margin-left: 0;
@@ -452,20 +435,29 @@ kbd {
   }
 }
 
-/* 프로필: 실제 3D 캐릭터 얼굴을 동그란 천 액자에 */
+/* 프로필: 실제 3D 캐릭터 얼굴을 보송한 털 동그라미에 */
 .avatar {
   flex: none;
   position: relative;
   display: block;
   width: 42px;
   height: 42px;
+  isolation: isolate;
+}
+.avatar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--plush-shade), var(--c, var(--cream-2));
+  filter: url(#fuzz-sm);
+}
+.avatar .face {
+  position: absolute;
+  inset: 2px;
   overflow: hidden;
   border-radius: 50%;
-  background-color: var(--c, var(--cream-2));
-  background-image: var(--felt-grain);
-  box-shadow:
-    0 3px 6px rgba(92, 58, 34, 0.2),
-    inset 0 -3px 5px rgba(110, 70, 40, 0.15);
 }
 .avatar img {
   position: absolute;
@@ -503,17 +495,10 @@ kbd {
   line-height: 1.45;
   word-break: keep-all;
 }
-.bubble-text::after {
-  border-radius: 3px calc(var(--r) - 5px) calc(var(--r) - 5px) calc(var(--r) - 5px);
-}
 .msg.right .bubble-text {
   --c: var(--green);
-  --stitch: var(--stitch-light);
   border-radius: var(--r) 6px var(--r) var(--r);
   color: #fffaf3;
-}
-.msg.right .bubble-text::after {
-  border-radius: calc(var(--r) - 5px) 3px calc(var(--r) - 5px) calc(var(--r) - 5px);
 }
 
 /* 입력 중: 방울 세 개 */
@@ -549,7 +534,6 @@ kbd {
 .phone-footer .reply {
   --c: var(--green);
   --r: 999px;
-  --stitch: var(--stitch-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -557,6 +541,7 @@ kbd {
   width: 100%;
   padding: 13px 14px 13px 20px;
   border: none;
+  background: none;
   color: #fffaf3;
   font: inherit;
   font-size: 14px;
@@ -599,6 +584,7 @@ kbd {
   bottom: 28px;
   padding: 12px 26px;
   border: none;
+  background: none;
   color: var(--text);
   font: inherit;
   font-weight: 800;

@@ -2,9 +2,10 @@ import { useKeyboardControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
-import { Group, Vector3 } from 'three'
+import { Group, PointLight, Vector3 } from 'three'
 import { Controls, type ControlName } from '../game/controls'
 import { useGame } from '../game/store'
+import { lampBulbMaterial } from '../world/timeOfDay'
 import { Monsoong, type MotionState } from './Monsoong'
 
 const WALK_SPEED = 4
@@ -47,6 +48,15 @@ export function Player() {
       ),
     [subscribe],
   )
+
+  // 개발용: window.__teleport(x, z) 로 순간이동
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as { __teleport: (x: number, z: number) => void }).__teleport = (x, z) => {
+      body.current?.setTranslation({ x, y: 1, z }, true)
+      firstFrame.current = true
+    }
+  }, [])
 
   useFrame((state, delta) => {
     const rb = body.current
@@ -124,6 +134,17 @@ export function Player() {
       <group ref={visual}>
         <Monsoong motion={motion} />
       </group>
+      {/* 밤에 몽숭이가 어둠에 묻히지 않게 비춰 주는 은은한 빛 */}
+      <NightGlow />
     </RigidBody>
   )
+}
+
+/** 밤 정도(가로등 밝기)를 따라 켜지는 머리 위 빛 */
+function NightGlow() {
+  const light = useRef<PointLight>(null)
+  useFrame(() => {
+    if (light.current) light.current.intensity = Math.max(0, lampBulbMaterial.emissiveIntensity - 0.3) * 1.6
+  })
+  return <pointLight ref={light} position={[0, 2.6, 1.2]} color="#ffe2bd" intensity={0} distance={6} decay={1.2} />
 }

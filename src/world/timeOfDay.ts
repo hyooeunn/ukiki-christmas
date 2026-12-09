@@ -81,3 +81,19 @@ export const lampBulbMaterial = new MeshStandardMaterial({
   emissiveIntensity: 0.3,
   roughness: 0.6,
 })
+
+/** 낮엔 은은하고 밤엔 환하게 빛나는 재질 (창문, 가랜드 전구 등) — Lights가 매 프레임 밝기를 맞춰요 */
+type Glow = { material: MeshStandardMaterial; day: number; night: number }
+export const glows: Glow[] = []
+const glowCache = new Map<string, MeshStandardMaterial>()
+
+export function glowMaterial(color: string, day = 0.25, night = 1.8) {
+  const key = `${color}|${day}|${night}`
+  let material = glowCache.get(key)
+  if (!material) {
+    material = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: day, roughness: 0.55 })
+    glowCache.set(key, material)
+    glows.push({ material, day, night })
+  }
+  return material
+}

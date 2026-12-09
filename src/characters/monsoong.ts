@@ -77,7 +77,7 @@ export const monsoongSpec: CharacterSpec = {
   sdf,
   parts,
   bounds: { min: [-1.04, -0.05, -0.52], max: [1.04, 1.7, 0.66] },
-  eyes: { x: 0.165, y: 0.85 },
+  eyes: { x: 0.165, y: 0.85, w: 0.066, h: 0.07, color: '#3a2215', shine: 0.46 },
   sheen: '#ffe9d6',
   paint: /* glsl */ `
   vec3 FUR = ${glslColor('#9a6845')};

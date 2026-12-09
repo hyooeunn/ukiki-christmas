@@ -34,8 +34,23 @@ export type CharacterSpec = {
   cell?: number
   /** GLSL: `vec3 charPaint(vec3 p)` 본문. 공통 헬퍼(cover, faceHeart, brow, smile…) 사용 가능 */
   paint: string
-  eyes: { x: number; y: number; size?: number }
+  eyes: EyeStyle
   sheen: string
+}
+
+/** 캐릭터마다 다른 단추 눈 */
+export type EyeStyle = {
+  /** 얼굴 중심에서 눈까지 가로 거리, 눈 높이 */
+  x: number
+  y: number
+  /** 눈 반지름 (가로, 세로) — 세로가 크면 타원, 가로가 크면 콩알 */
+  w: number
+  h: number
+  color: string
+  /** 바깥쪽 끝이 처지는 정도 (라디안) */
+  tilt?: number
+  /** 하이라이트 크기 (눈 가로 대비) */
+  shine?: number
 }
 
 // ── 공통 SDF 헬퍼 ──
@@ -190,8 +205,17 @@ export function createBones(spec: CharacterSpec) {
 // ── 단추 눈 ──
 const Z = new Vector3(0, 0, 1)
 const eyeSphere = new SphereGeometry(1, 32, 20)
-const eyeMat = new MeshPhysicalMaterial({ color: '#2a160d', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 })
-const shineMat = new MeshBasicMaterial({ color: '#ffffff' })
+const shineMat = new MeshBasicMaterial({ color: '#fffaf2' })
+const eyeMats = new Map<string, MeshPhysicalMaterial>()
+function eyeMaterial(color: string) {
+  let m = eyeMats.get(color)
+  if (!m) {
+    // 너무 번들거리지 않게: 은은한 광택만
+    m = new MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 })
+    eyeMats.set(color, m)
+  }
+  return m
+}
 
 function surfaceFront(sdf: SdfFn, x: number, y: number) {
   let z = 1.2
@@ -209,25 +233,27 @@ function surfaceFront(sdf: SdfFn, x: number, y: number) {
   return { point: new Vector3(x, y, z), normal }
 }
 
-/** 머리 뼈에 붙일 눈 두 개 (표면 법선 방향으로 딱 붙어요) */
+/** 머리 뼈에 붙일 눈 두 개 (표면 법선 방향으로 딱 붙어요). 하이라이트는 큰 것 하나만 */
 export function makeEyes(spec: CharacterSpec) {
   const group = new Group()
   const head = new Vector3(...spec.bones.find((b) => b.name === 'head')!.joint)
-  const k = spec.eyes.size ?? 1
+  const { x, y, w, h, color, tilt = 0, shine = 0.34 } = spec.eyes
+  const depth = Math.min(w, h) * 0.55
   for (const s of [-1, 1]) {
-    const { point, normal } = surfaceFront(spec.sdf, s * spec.eyes.x, spec.eyes.y)
+    const { point, normal } = surfaceFront(spec.sdf, s * x, y)
     const eye = new Group()
-    eye.position.copy(point).sub(head).addScaledVector(normal, -0.012 * k)
+    eye.position.copy(point).sub(head).addScaledVector(normal, -depth * 0.3)
     eye.quaternion.copy(new Quaternion().setFromUnitVectors(Z, normal))
-    const ball = new Mesh(eyeSphere, eyeMat)
-    ball.scale.set(0.068 * k, 0.072 * k, 0.04 * k)
-    const big = new Mesh(eyeSphere, shineMat)
-    big.scale.set(0.02 * k, 0.02 * k, 0.01 * k)
-    big.position.set(0.022 * k, 0.03 * k, 0.036 * k)
-    const small = new Mesh(eyeSphere, shineMat)
-    small.scale.set(0.009 * k, 0.009 * k, 0.006 * k)
-    small.position.set(-0.024 * k, -0.026 * k, 0.035 * k)
-    eye.add(ball, big, small)
+
+    const ball = new Mesh(eyeSphere, eyeMaterial(color))
+    ball.scale.set(w, h, depth)
+    ball.rotation.z = -s * tilt
+    // 빛은 한쪽에서 오니까 두 눈 모두 같은 쪽(오른쪽 위)에 하이라이트
+    const r = w * shine
+    const hl = new Mesh(eyeSphere, shineMat)
+    hl.scale.set(r, r, r * 0.45)
+    hl.position.set(w * 0.32, h * 0.36, depth * 0.82)
+    eye.add(ball, hl)
     group.add(eye)
   }
   return group

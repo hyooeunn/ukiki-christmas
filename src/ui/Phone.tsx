@@ -93,7 +93,9 @@ export function Phone() {
       {!open && (
         <button className="felt phone-badge" onClick={togglePhone} aria-label="단톡방 열기">
           <span className="avatar">
-            <img src="/avatars/monsoong.png" alt="" />
+            <span className="face">
+              <img src="/avatars/monsoong.png" alt="" />
+            </span>
           </span>
           <kbd>Tab</kbd>
           {!replied && <span className="dot" />}
@@ -166,7 +168,9 @@ function tint(id: FriendId): CSSProperties {
 function Avatar({ id }: { id: FriendId }) {
   return (
     <span className="avatar" style={tint(id)}>
-      <img src={`/avatars/${id}.png`} alt={FRIEND_BY_ID[id].name} />
+      <span className="face">
+        <img src={`/avatars/${id}.png`} alt={FRIEND_BY_ID[id].name} />
+      </span>
     </span>
   )
 }

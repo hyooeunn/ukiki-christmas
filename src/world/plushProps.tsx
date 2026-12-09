@@ -1,38 +1,13 @@
 import { CylinderCollider, RigidBody } from '@react-three/rapier'
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three'
-import { polygonize, sdRoundCone, sdSphere, smin, smoothstep, type Bounds, type SdfFn } from '../sdf/sdf'
+import { Color } from 'three'
+import { sdRoundCone, sdSphere, smin, smoothstep, type Bounds } from '../sdf/sdf'
+import { buildGeometry, lazy } from './geometry'
 import { Felt, SoftBox } from './soft'
 
 /**
  * 맵 소품도 몽숭이처럼 SDF로 녹여 붙여서 만든 말랑한 모양이에요.
  * 지오메트리는 종류별로 한 번만 만들고 공유해요.
  */
-
-type Painter = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Color) => void
-
-function buildGeometry(sdf: SdfFn, bounds: Bounds, cell: number, paint: Painter) {
-  const { positions, normals, indices } = polygonize(sdf, bounds, cell)
-  const colors = new Float32Array(positions.length)
-  const c = new Color()
-  for (let i = 0; i < positions.length; i += 3) {
-    paint(positions[i], positions[i + 1], positions[i + 2], normals[i], normals[i + 1], normals[i + 2], c)
-    colors[i] = c.r
-    colors[i + 1] = c.g
-    colors[i + 2] = c.b
-  }
-  const geo = new BufferGeometry()
-  geo.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geo.setAttribute('normal', new Float32BufferAttribute(normals, 3))
-  geo.setAttribute('color', new Float32BufferAttribute(colors, 3))
-  geo.setIndex(indices)
-  geo.computeBoundingSphere()
-  return geo
-}
-
-function lazy<T>(make: () => T) {
-  let value: T | undefined
-  return () => (value ??= make())
-}
 
 // ── 소나무 (층층이 녹아 붙은 몽글몽글한 원뿔) ──
 const TIERS = [

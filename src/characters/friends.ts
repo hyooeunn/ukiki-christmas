@@ -62,7 +62,7 @@ export const momoSpec: CharacterSpec = {
     return smin(joinChibi({ ...p, head }), p.tail, 0.04)
   },
   bounds: { min: [-0.68, -0.05, -0.4], max: [0.68, 2.14, 0.62] },
-  eyes: { x: 0.17, y: 0.84 },
+  eyes: { x: 0.16, y: 0.84, w: 0.054, h: 0.076, color: '#2b1a14', shine: 0.44 },
   sheen: '#fff2e4',
   paint: /* glsl */ `
   vec3 FUR = ${col('#d8bea3')};
@@ -128,7 +128,7 @@ export const gomiSpec: CharacterSpec = {
     return smin(joinChibi({ ...p, head }), p.tail, 0.04)
   },
   bounds: { min: [-0.68, -0.05, -0.38], max: [0.68, 1.66, 0.64] },
-  eyes: { x: 0.21, y: 0.9 },
+  eyes: { x: 0.21, y: 0.91, w: 0.046, h: 0.048, color: '#1f1410', shine: 0.42 },
   sheen: '#ffe6d0',
   paint: /* glsl */ `
   vec3 FUR = ${col('#9c6a46')};
@@ -178,7 +178,7 @@ export const ppiyakSpec: CharacterSpec = {
   parts: chickParts,
   sdf: (x, y, z) => joinChibi(chickParts(x, y, z), { neck: 0.07, arm: 0.05, leg: 0.05 }),
   bounds: { min: [-0.68, -0.05, -0.38], max: [0.68, 1.74, 0.64] },
-  eyes: { x: 0.19, y: 0.9 },
+  eyes: { x: 0.2, y: 0.9, w: 0.074, h: 0.074, color: '#141010', shine: 0.46 },
   sheen: '#fff6d8',
   paint: /* glsl */ `
   vec3 FUR = ${col('#f5d07a')};
@@ -224,7 +224,7 @@ export const pengSpec: CharacterSpec = {
   parts: penguinParts,
   sdf: (x, y, z) => joinChibi(penguinParts(x, y, z), { neck: 0.07, arm: 0.05, leg: 0.05 }),
   bounds: { min: [-0.68, -0.05, -0.38], max: [0.68, 1.64, 0.64] },
-  eyes: { x: 0.2, y: 0.88 },
+  eyes: { x: 0.2, y: 0.87, w: 0.074, h: 0.05, color: '#1d1a22', tilt: 0.18, shine: 0.42 },
   sheen: '#c9c9d4',
   paint: /* glsl */ `
   vec3 DARK = ${col('#4d4d55')};

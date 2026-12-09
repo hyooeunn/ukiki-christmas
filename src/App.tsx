@@ -8,6 +8,9 @@ import { keyMap } from './game/controls'
 import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
 import { Phone } from './ui/Phone'
+import { HouseDecor } from './world/decor/HouseDecor'
+import { MartDecor } from './world/decor/MartDecor'
+import { OutdoorDecor } from './world/decor/OutdoorDecor'
 import { Ground } from './world/Ground'
 import { House } from './world/House'
 import { Lights } from './world/Lights'
@@ -32,6 +35,9 @@ export default function App() {
             <Ground />
             <House />
             <Outdoor />
+            <HouseDecor />
+            <OutdoorDecor />
+            <MartDecor />
             <Player />
           </Physics>
         </Suspense>

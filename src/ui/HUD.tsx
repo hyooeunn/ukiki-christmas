@@ -44,6 +44,7 @@ export function HUD() {
     <div className="hud">
       <div className="hud-top">
         <div className="felt objective">
+          <span className="pompom" />
           <span className="label">오늘 할 일</span>
           {OBJECTIVE[phase]}
         </div>
