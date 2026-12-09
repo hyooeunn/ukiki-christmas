@@ -1083,3 +1083,13 @@ kbd {
 .cake-btn.soft.on {
   --c: #f6d9a8;
 }
+.gauge .goal {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fffaf2;
+  box-shadow: 0 0 0 1px rgba(110, 70, 40, 0.25);
+}
