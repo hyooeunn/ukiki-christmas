@@ -92,7 +92,7 @@ src/
 │  ├─ SpawnPoof.tsx    # 💨 등장 연출: 털뭉치 연기 7개가 펑! 퍼지고 몽숭이가 통 튀어나옴
 │  └─ introState.ts    # 등장 연출 상태 (연출 중엔 이동 잠금)
 ├─ dev/
-│  └─ ModelViewer.tsx  # 캐릭터 뷰어 (주소 뒤에 ?viewer)
+│  └─ ModelViewer.tsx  # 캐릭터 뷰어 (주소 뒤에 ?viewer, 시작 화면 건너뛰기는 ?play)
 ├─ world/
 │  ├─ felt.ts          # 펠트/털 재질 (색별로 공유)
 │  ├─ soft.tsx         # Felt(재질), SoftBox(둥근 쿠션 상자)
