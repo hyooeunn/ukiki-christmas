@@ -12,11 +12,12 @@ import { Monsoong, type MotionState } from './Monsoong'
 import { intro } from './introState'
 import { SpawnPoof } from './SpawnPoof'
 
-const WALK_SPEED = 4
-const RUN_SPEED = 7
+const WALK_SPEED = 5
+const RUN_SPEED = 8.5
 /** 동숲 시점: 캐릭터 뒤쪽 위에서 고정 각도로 내려다봄 */
 const CAMERA_OFFSET = new Vector3(0, 10, 10)
 const CAMERA_LOOK_OFFSET = new Vector3(0, 0.8, 0)
+const titleLook = new Vector3()
 
 const START_POSITION: [number, number, number] = [-5.4, 1, 1]
 
@@ -81,8 +82,8 @@ export function Player() {
 
     const maxSpeed = keys.run ? RUN_SPEED : WALK_SPEED
     const vel = rb.linvel()
-    const vx = damp(vel.x, dir.x * maxSpeed, 14, dt)
-    const vz = damp(vel.z, dir.z * maxSpeed, 14, dt)
+    const vx = damp(vel.x, dir.x * maxSpeed, 18, dt)
+    const vz = damp(vel.z, dir.z * maxSpeed, 18, dt)
     rb.setLinvel({ x: vx, y: vel.y, z: vz }, true)
 
     const planar = Math.hypot(vx, vz)
@@ -102,6 +103,16 @@ export function Player() {
     }
     camTarget.set(p.x, p.y, p.z).add(CAMERA_OFFSET)
     lookTarget.set(p.x, p.y, p.z).add(CAMERA_LOOK_OFFSET)
+    if (!useGame.getState().started) {
+      // 시작 화면: 앞마당 쪽에서 집을 바라보며 천천히 좌우로 흔들려요
+      const a = Math.sin(state.clock.elapsedTime * 0.07) * 0.45
+      state.camera.position.set(Math.sin(a) * 13 - 1, 6.2, -7.5 - Math.cos(a) * 13)
+      titleLook.set(-0.5, 1.6, -6.5)
+      state.camera.lookAt(titleLook)
+      // 시작하면 여기서 몽숭이 쪽으로 스르르 날아가요
+      firstFrame.current = false
+      return
+    }
     if (firstFrame.current) {
       state.camera.position.copy(camTarget)
       firstFrame.current = false

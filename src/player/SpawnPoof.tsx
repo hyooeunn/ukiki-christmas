@@ -4,6 +4,7 @@ import { Color, Group } from 'three'
 import { sdSphere, smin, smoothstep } from '../sdf/sdf'
 import { createFelt } from '../world/felt'
 import { buildGeometry, lazy } from '../world/geometry'
+import { useGame } from '../game/store'
 import { intro } from './introState'
 
 /**
@@ -78,6 +79,12 @@ export function SpawnPoof({ children }: { children: ReactNode }) {
   )
 
   useFrame((_, delta) => {
+    // 시작 화면에선 몽숭이가 아직 안 나와 있어요
+    if (!useGame.getState().started) {
+      target.current?.scale.setScalar(0.0001)
+      if (group.current) group.current.visible = false
+      return
+    }
     if (version.current !== intro.version) {
       version.current = intro.version
       time.current = 0

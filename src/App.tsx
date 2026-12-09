@@ -1,8 +1,8 @@
-import { KeyboardControls } from '@react-three/drei'
+import { KeyboardControls, PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO } from '@react-three/postprocessing'
 import { Physics } from '@react-three/rapier'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
 import { useGame } from './game/store'
@@ -12,6 +12,8 @@ import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
 import { SnowJob } from './job/SnowJob'
 import { TreeGame } from './tree/TreeGame'
+import { Title } from './ui/Title'
+import { ShadowTrim } from './world/ShadowTrim'
 import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
 import { Shop } from './ui/Shop'
@@ -32,6 +34,10 @@ export default function App() {
 function Game() {
   // 케이크·트리 꾸미기 화면이 열려 있으면 큰 맵은 잠깐 멈춰요 (가볍게)
   const paused = useGame((s) => s.cakeOpen || s.treeOpen)
+  const started = useGame((s) => s.started)
+  // 프레임이 버거우면 해상도 → 은은한 그늘(AO) 순서로 낮춰요
+  const [dpr, setDpr] = useState(1.5)
+  const [ao, setAo] = useState(true)
 
   // 첫 화면이 뜨고 나서 상품 메쉬를 미리 만들어 둬요
   useEffect(() => {
@@ -44,11 +50,23 @@ function Game() {
       <Canvas
         frameloop={paused ? 'never' : 'always'}
         shadows="percentage"
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ fov: 40, near: 0.1, far: 120, position: [-6, 11, 11] }}
         // 나중에 단체사진 캡처(toDataURL)할 때 필요
         gl={{ preserveDrawingBuffer: true }}
+        onCreated={(state) => {
+          if (import.meta.env.DEV) (window as unknown as { __r3f?: unknown }).__r3f = state
+        }}
       >
+        <PerformanceMonitor
+          flipflops={3}
+          onDecline={() => (dpr > 1 ? setDpr(1) : setAo(false))}
+          onIncline={() => setDpr(1.5)}
+          onFallback={() => {
+            setDpr(1)
+            setAo(false)
+          }}
+        />
         <Lights />
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>
@@ -64,16 +82,24 @@ function Game() {
           </Physics>
         </Suspense>
         <Snow />
+        <ShadowTrim />
         {/* 맞닿는 곳에 생기는 은은한 그늘 → 인형 디오라마 느낌 */}
-        <EffectComposer multisampling={4}>
-          <N8AO aoRadius={0.8} distanceFalloff={0.6} intensity={2.2} color="#4a3628" halfRes />
-        </EffectComposer>
+        {ao && (
+          <EffectComposer multisampling={2}>
+            <N8AO aoRadius={0.8} distanceFalloff={0.6} intensity={2.2} color="#4a3628" halfRes quality="performance" />
+          </EffectComposer>
+        )}
       </Canvas>
-      <HUD />
-      <Shop />
-      <CakeGame />
-      <TreeGame />
-      <Phone />
+      {started && (
+        <>
+          <HUD />
+          <Shop />
+          <CakeGame />
+          <TreeGame />
+          <Phone />
+        </>
+      )}
+      <Title />
     </KeyboardControls>
   )
 }

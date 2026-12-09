@@ -45,6 +45,10 @@ type GameState = {
   cakeOpen: boolean
   cake: CakeResult | null
 
+  /** 시작 화면에서 [시작하기]를 눌렀는지 */
+  started: boolean
+  start: () => void
+
   /** 🎄 트리 꾸미기 화면 */
   treeOpen: boolean
   tree: TreeResult | null
@@ -124,6 +128,10 @@ export const useGame = create<GameState>((set, get) => ({
 
   cakeOpen: false,
   cake: null,
+
+  // 개발할 때 ?play 를 붙이면 시작 화면을 건너뛰어요
+  started: typeof location !== 'undefined' && new URLSearchParams(location.search).has('play'),
+  start: () => set({ started: true }),
 
   treeOpen: false,
   tree: null,

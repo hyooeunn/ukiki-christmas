@@ -5,16 +5,16 @@ import { useGame } from '../game/store'
 import { createSky, glows, lampBulbMaterial, sampleSky, skyNight } from './timeOfDay'
 
 /** 밤이 되면 켜지는 따뜻한 실내등 (내 방, 거실, 부엌, 마트) */
+// 조명 하나하나가 모든 재질을 무겁게 해서, 집 하나 + 마트 하나만 (넓게 비추게)
 const INDOOR_LIGHTS: [number, number, number][] = [
-  [-6, 2.6, 2],
-  [3, 2.6, 0],
-  [7, 2.6, 3],
+  [1, 2.9, 1.5],
   [0, 2.8, -24],
 ]
 
 // 씬에 하나뿐이라 모듈에 둬요 (매 프레임 새로 만들지 않게)
+const TITLE_MINUTES = 16 * 60 + 50
 const target = createSky()
-const current = sampleSky(useGame.getState().minutes, createSky())
+const current = sampleSky(useGame.getState().started ? useGame.getState().minutes : TITLE_MINUTES, createSky())
 
 /**
  * 시간에 따라 바뀌는 하늘과 빛.
@@ -29,7 +29,9 @@ export function Lights() {
 
 
   useFrame((_, delta) => {
-    sampleSky(useGame.getState().minutes, target)
+    // 시작 화면은 창문에 불이 켜지는 해 질 녘으로
+    const g = useGame.getState()
+    sampleSky(g.started ? g.minutes : TITLE_MINUTES, target)
     const k = 1 - Math.exp(-1.6 * Math.min(delta, 0.1))
     current.sky.lerp(target.sky, k)
     current.sun.lerp(target.sun, k)
@@ -55,7 +57,7 @@ export function Lights() {
     lampBulbMaterial.emissiveIntensity = 0.3 + current.night * 2.7
     skyNight.value = current.night
     for (const g of glows) g.material.emissiveIntensity = g.day + (g.night - g.day) * current.night
-    for (const light of indoor.current) if (light) light.intensity = current.night * 9
+    for (const light of indoor.current) if (light) light.intensity = current.night * 12
   })
 
   return (
@@ -91,7 +93,7 @@ export function Lights() {
           position={p}
           color="#ffc988"
           intensity={0}
-          distance={11}
+          distance={15}
           decay={1.4}
         />
       ))}
