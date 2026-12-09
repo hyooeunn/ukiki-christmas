@@ -11,6 +11,8 @@ import { Solid, Wall } from './Wall'
  *  - 동쪽: 거실 + 부엌
  *  - 북쪽 벽 가운데가 현관 → 마당 → 길 → 마트
  */
+let lastDoorAsk = 0
+
 export function House() {
   const toast = useGame((s) => s.showToast)
   const openPhone = useGame((s) => s.openPhone)
@@ -35,6 +37,20 @@ export function House() {
       <Wall at={[-5.1, -6]} size={[7.8, 0.3]} />
       <Wall at={[5.1, -6]} size={[7.8, 0.3]} />
       <FrontDoor />
+      <Interactable
+        id="door"
+        label="7시까지 친구들 기다리기"
+        position={[0, 0, -4.9]}
+        radius={1.1}
+        onInteract={() => {
+          const g = useGame.getState()
+          // 실수로 누르지 않게 한 번 더 눌러야 시작
+          if (Date.now() - lastDoorAsk < 3000) return g.startParty()
+          lastDoorAsk = Date.now()
+          const ready = [g.cake, g.tree, g.inventory.includes('cocoa')].filter(Boolean).length
+          toast(ready < 3 ? '🚪 아직 준비가 덜 된 것 같은데… 그래도 기다릴래? (한 번 더 [E])' : '🚪 준비 끝! 친구들을 기다릴까? (한 번 더 [E])')
+        }}
+      />
       <Wall at={[0, 6]} size={[18.3, 0.3]} cutaway />
       <Wall at={[-9, 0]} size={[0.3, 12]} />
       <Wall at={[9, 0]} size={[0.3, 12]} />

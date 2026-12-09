@@ -1,5 +1,6 @@
 import { useKeyboardControls } from '@react-three/drei'
 import { playerPos } from './playerPos'
+import { partyCam, playerSpot } from '../party/stage'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
@@ -63,10 +64,22 @@ export function Player() {
     }
   }, [])
 
+  // 파티 땐 머리 위 짐을 내려놔요
+  const inParty = useGame((s) => s.party !== null)
+  const spotVersion = useRef(0)
+  const partyLook = useRef(new Vector3())
+
   useFrame((state, delta) => {
     const rb = body.current
     if (!rb) return
     const dt = Math.min(delta, 0.05)
+    // 파티 연출: 사진 자리로 순간이동하고 친구들 쪽을 봐요
+    if (spotVersion.current !== playerSpot.version) {
+      spotVersion.current = playerSpot.version
+      rb.setTranslation({ x: playerSpot.x, y: 1, z: playerSpot.z }, true)
+      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      if (visual.current) visual.current.rotation.y = playerSpot.yaw
+    }
     const keys = getKeys()
 
     // 카메라가 회전하지 않으니 월드 축 그대로: W = 화면 위(-Z)
@@ -114,6 +127,16 @@ export function Player() {
       firstFrame.current = false
       return
     }
+    if (partyCam.active) {
+      useGame.getState().setFocus(null)
+      // 파티 연출 카메라
+      const k = 1 - Math.exp(-2.6 * dt)
+      state.camera.position.lerp(partyCam.pos, k)
+      partyLook.current.lerp(partyCam.look, k)
+      state.camera.lookAt(partyLook.current)
+      return
+    }
+    partyLook.current.copy(lookTarget)
     if (firstFrame.current) {
       state.camera.position.copy(camTarget)
       firstFrame.current = false
@@ -154,7 +177,7 @@ export function Player() {
         <group ref={visual}>
           <Monsoong motion={motion} />
           {/* 🧺 담은 물건이 머리 위에 쌓여요 */}
-          <CarryStack motion={motion} />
+          {!inParty && <CarryStack motion={motion} />}
         </group>
       </SpawnPoof>
       {/* 밤에 몽숭이가 어둠에 묻히지 않게 비춰 주는 은은한 빛 */}
