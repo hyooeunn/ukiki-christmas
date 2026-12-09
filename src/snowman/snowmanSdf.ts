@@ -1,6 +1,6 @@
 import { Color, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three'
 import { snowmanLayout, type SnowDeco, type SnowPart, type SnowPartKind } from '../game/snowman'
-import { sdEllipsoid, sdRoundCone, sdSphere, sdTorus, smax, smin, smoothstep } from '../sdf/sdf'
+import { sdEllipsoid, sdRoundCone, sdSphere, smax, smin, smoothstep } from '../sdf/sdf'
 import { buildGeometry } from '../world/geometry'
 
 /**
@@ -44,14 +44,6 @@ const local = (f: Frame, x: number, y: number, z: number): [number, number, numb
   return [m[0] * dx + m[4] * dy + m[8] * dz, m[1] * dx + m[5] * dy + m[9] * dz, m[2] * dx + m[6] * dy + m[10] * dz]
 }
 
-/** 털모자 (반지름 1 머리 기준) */
-function beanie(x: number, y: number, z: number) {
-  const cap = smax(sdSphere(x, y, z, [0, -0.15, 0], 0.95), -y + 0.02, 0.05)
-  const brim = sdTorus(x, y, z, [0, 0.06, 0], 0.88, 0.15)
-  const pom = sdSphere(x, y, z, [0, 0.9, 0], 0.27)
-  return smin(smin(cap, brim, 0.08), pom, 0.1)
-}
-
 const tmp = new Color()
 const cache = new Map<string, BufferGeometry>()
 
@@ -65,10 +57,9 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
   const h = head ?? 0
   const scarf = head && deco?.scarf ? deco.scarf : null
   const hat = !!(head && deco?.hat)
-  const hatY = L.headY + h * 0.42
-  const hatS = h * 0.92
-  const hc = Math.cos(-0.12)
-  const hs = Math.sin(-0.12)
+  // 털모자는 살짝 오른쪽으로 기울여 써요
+  const hc = Math.cos(-0.14)
+  const hs = Math.sin(-0.14)
 
   const bodyD = (x: number, y: number, z: number) => {
     let d = sdEllipsoid(x, y, z, [0, L.baseY, 0], [base, base * 0.95, base])
@@ -107,14 +98,36 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
     const { band, tail, knot } = scarfParts(x, y, z)
     return smin(smin(band, tail, h * 0.07), knot, h * 0.06)
   }
+  // 털모자: 머리 표면을 감싼 뜨개 껍질 + 접어 올린 두툼한 단 + 살짝 처진 꼭지 + 몽실한 방울
   const hatLocal = (x: number, y: number, z: number): [number, number, number] => {
-    const dx = (x - 0) / hatS
-    const dy = (y - hatY) / hatS
-    return [dx * hc - dy * hs, dx * hs + dy * hc, z / hatS]
+    const dx = x
+    const dy = y - L.headY
+    return [dx * hc - dy * hs, dx * hs + dy * hc, z]
+  }
+  const HAT_BRIM = 0.1 // 머리 중심에서 모자 끝단 높이 (h 배)
+  const pomC: [number, number, number] = [h * 0.5, h * 1.14, -h * 0.06]
+  const hatParts = (x: number, y: number, z: number) => {
+    const [a, b, c] = hatLocal(x, y, z)
+    const ang = Math.atan2(c, a)
+    const sphere = Math.hypot(a, b, c) - h
+    const yb = h * HAT_BRIM
+    // 뜨개 골 (세로로 오목볼록)
+    const rib = 1 + 0.07 * Math.cos(ang * 18)
+    const shell = sphere - h * 0.1 * rib
+    let cap = smax(shell, yb + h * 0.18 - b, h * 0.05)
+    // 꼭지가 옆으로 살짝 처지며 뾰족
+    cap = smin(cap, sdRoundCone(a, b, c, [h * 0.05, h * 0.6, 0], [h * 0.42, h * 1.02, -h * 0.05], h * 0.5, h * 0.17), h * 0.24)
+    // 접어 올린 단: 더 두툼하고 골이 촘촘
+    const cuffShell = sphere - h * 0.17 * (1 + 0.06 * Math.cos(ang * 30))
+    const cuff = smax(cuffShell, Math.abs(b - (yb + h * 0.1)) - h * 0.13, h * 0.05)
+    // 몽실몽실 방울 (작은 털뭉치가 뭉친 느낌)
+    const bump = 0.012 * h * (Math.sin(a * 34) + Math.sin(b * 31) + Math.sin(c * 37))
+    const pom = sdSphere(a, b, c, pomC, h * 0.3) + bump
+    return { cap, cuff, pom, b, ang }
   }
   const hatD = (x: number, y: number, z: number) => {
-    const [a, b, c] = hatLocal(x, y, z)
-    return beanie(a, b, c) * hatS
+    const { cap, cuff, pom } = hatParts(x, y, z)
+    return smin(smin(cap, cuff, h * 0.05), pom, h * 0.08)
   }
   const partD = (f: Frame, x: number, y: number, z: number) => {
     const dx = x - f.px
@@ -134,7 +147,7 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
     return d
   }
 
-  const top = head ? L.top + (hat ? h * 0.75 : 0.05) : base * 1.9
+  const top = head ? L.top + (hat ? h * 0.5 : 0.05) : base * 1.9
   const wide = base + (frames.some((f) => f.part.kind === 'branch') ? 0.75 : 0.42)
   const geometry = buildGeometry(sdf, { min: [-wide, -0.02, -wide], max: [wide, top + 0.06, wide] }, cell, (x, y, z, _nx, ny, _nz, out) => {
     // 가장 가까운 부분 두 개를 찾아서, 가까운 쪽 색 + 경계는 살짝 섞기
@@ -177,11 +190,18 @@ export function snowmanGeometry(base: number, head: number | null, deco: SnowDec
       })
     if (hat)
       consider(hatD(x, y, z) - 0.004, (o) => {
-        const [a, b, c] = hatLocal(x, y, z)
-        if (b > 0.66) return o.set('#fffaf3')
-        if (b < 0.22) return o.set('#f6e9dc')
+        const { cap, cuff, pom, b, ang } = hatParts(x, y, z)
+        if (pom < cap && pom < cuff) return o.set('#fffaf3')
+        if (cuff < cap) {
+          // 단: 크림색 + 촘촘한 골 그림자
+          o.set('#f6e9dc')
+          return Math.cos(ang * 30) < -0.5 ? o.lerp(tmp.set('#e3d2c0'), 0.6) : o
+        }
         o.set('#d65a4f')
-        if (Math.abs(Math.sin(Math.atan2(c, a) * 14)) < 0.22) o.lerp(tmp.set('#b9463d'), 0.6)
+        // 골 그림자 + 하얀 눈꽃 줄 하나
+        if (Math.cos(ang * 18) < -0.55) o.lerp(tmp.set('#b9463d'), 0.55)
+        const stripe = Math.abs(b - h * 0.62) - h * 0.045
+        if (stripe < 0) o.lerp(tmp.set('#fffaf3'), 0.85)
         return o
       })
     paint(out)
