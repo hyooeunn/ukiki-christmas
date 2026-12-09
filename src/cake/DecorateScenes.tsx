@@ -1,7 +1,7 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { Vector3, type Group } from 'three'
-import { CREAM_SLOTS, DOLLOP_MAX, type Dollop, type Topping, type ToppingId } from '../game/cake'
+import { CREAM_SLOTS, type Dollop, type Topping, type ToppingId } from '../game/cake'
 import { getFelt } from '../world/felt'
 import { Felt } from '../world/soft'
 import { CakeModel, ToppingModel } from './CakeModel'
@@ -89,26 +89,39 @@ export function FrostScene({ bake, side, top, onPaint }: { bake: number; side: F
 }
 
 // ───────────────────────────────── ④ 크림 짜기 (짤주머니)
+export type PipeMode = 'dot' | 'line'
+
 export function PipeScene({
   bake,
   side,
   top,
   dollops,
+  strokes,
+  mode,
+  creamLeft,
   onAdd,
   onGrow,
+  onStroke,
 }: {
   bake: number
   side: Float32Array
   top: Float32Array
   dollops: Dollop[]
+  strokes: number[][]
+  mode: PipeMode
+  /** 남은 크림 (송이 하나 = 1) */
+  creamLeft: number
   onAdd: (d: Dollop) => void
   onGrow: (s: number) => void
+  /** 줄 긋기: 새 줄이면 start=true, 이어서 점을 붙이면 false */
+  onStroke: (pt: [number, number, number], start: boolean) => void
 }) {
   const bag = useRef<Group>(null)
   const squeeze = useRef<Group>(null)
   const downRef = usePointerDown()
   const growing = useRef<number | null>(null)
-  const full = dollops.length >= DOLLOP_MAX
+  const drawing = useRef<[number, number, number] | null>(null)
+  const empty = creamLeft < 1
 
   useFrame((state, dt) => {
     const s = growing.current
@@ -121,8 +134,10 @@ export function PipeScene({
         onGrow(next)
       }
     }
+    if (drawing.current && !downRef.current) drawing.current = null
     if (squeeze.current) {
-      const k = growing.current !== null ? 0.82 + Math.sin(state.clock.elapsedTime * 18) * 0.03 : 1
+      const pressing = growing.current !== null || drawing.current !== null
+      const k = pressing ? 0.82 + Math.sin(state.clock.elapsedTime * 18) * 0.03 : 1
       squeeze.current.scale.x += (k - squeeze.current.scale.x) * 0.3
       squeeze.current.scale.z = squeeze.current.scale.x
     }
@@ -142,24 +157,33 @@ export function PipeScene({
         onPointerMove={(e) => {
           e.stopPropagation()
           bag.current?.position.set(e.point.x, e.point.y + 0.02, e.point.z)
+          const last = drawing.current
+          if (!last || !downRef.current) return
+          const p = toLocal(e)
+          if (!p || creamLeft <= 0) return
+          // 너무 촘촘하지 않게, 크림 줄 위에 겹쳐도 살짝만 올라가게
+          if (Math.hypot(p.x - last[0], p.z - last[2]) < 0.014) return
+          const pt: [number, number, number] = [p.x, Math.min(p.y, last[1] + 0.02) - 0.006, p.z]
+          drawing.current = pt
+          onStroke(pt, false)
         }}
         onPointerDown={(e) => {
           e.stopPropagation()
           bag.current?.position.set(e.point.x, e.point.y + 0.02, e.point.z)
           const p = toLocal(e)
-          if (!p || full) return
+          if (!p || empty) return
           downRef.current = true
+          if (mode === 'line') {
+            const pt: [number, number, number] = [p.x, p.y - 0.006, p.z]
+            drawing.current = pt
+            onStroke(pt, true)
+            return
+          }
           growing.current = 0.6
-          onAdd({
-            x: p.x,
-            y: p.y - 0.012,
-            z: p.z,
-            s: 0.6,
-            rot: Math.random() * Math.PI * 2,
-          })
+          onAdd({ x: p.x, y: p.y - 0.012, z: p.z, s: 0.6, rot: Math.random() * Math.PI * 2 })
         }}
       >
-        <CakeModel bake={bake} showCream coverSide={side} coverTop={top} dollops={dollops} />
+        <CakeModel bake={bake} showCream coverSide={side} coverTop={top} dollops={dollops} strokes={strokes} />
       </group>
       <group ref={bag} position={[0.45, 0.6, 0.3]}>
         <group ref={squeeze} rotation={[0.25, 0, -0.3]}>
@@ -177,6 +201,7 @@ export function TopScene({
   side,
   top,
   dollops,
+  strokes,
   toppings,
   selected,
   rot,
@@ -189,6 +214,7 @@ export function TopScene({
   side: Float32Array
   top: Float32Array
   dollops: Dollop[]
+  strokes: number[][]
   toppings: Topping[]
   selected: ToppingId | null
   rot: number
@@ -249,7 +275,7 @@ export function TopScene({
           onPlace({ id: selected, x: p.x, y: p.y, z: p.z, rot, lay })
         }}
       >
-        <CakeModel bake={bake} showCream={showCream} coverSide={side} coverTop={top} dollops={dollops} toppings={toppings} />
+        <CakeModel bake={bake} showCream={showCream} coverSide={side} coverTop={top} dollops={dollops} strokes={strokes} toppings={toppings} />
       </group>
       {/* 놓기 전에 미리 보기 — 마우스 밑에서 동동 */}
       {hover && selected && (

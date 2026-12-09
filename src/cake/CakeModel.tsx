@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { Color, MeshPhysicalMaterial } from 'three'
 import { CREAM_SLOTS, type Dollop, type Topping, type ToppingId } from '../game/cake'
 import { CAKE_TOP, spongeColor } from './cakeShape'
+import { buildRope } from './rope'
 import { berryGeometry, berryHalfGeometry, chocoGeometry, rosetteGeometry } from './fruitShapes'
 import { sdEllipsoid, sdRoundCylinder, smax, smin } from '../sdf/sdf'
 import { createFelt, getFelt } from '../world/felt'
@@ -97,6 +98,7 @@ type Props = Omit<ThreeElements['group'], 'children'> & {
   coverTop?: Float32Array
   toppings?: Topping[]
   dollops?: Dollop[]
+  strokes?: number[][]
 }
 
 const berryMat = new MeshPhysicalMaterial({
@@ -140,8 +142,17 @@ export function ToppingModel({ id, lay = false }: { id: ToppingId; lay?: boolean
 }
 
 const rosetteMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.55 })
+const ropeMat = getFelt('#fffaf2', { fuzz: 0.55 })
 
-export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverTop, toppings = [], dollops = [], ...group }: Props) {
+/** 쭉 짠 크림 줄 (점이 바뀌면 다시 빚어요) */
+function Rope({ pts }: { pts: number[] }) {
+  const geometry = useMemo(() => buildRope(pts), [pts])
+  useEffect(() => () => geometry?.dispose(), [geometry])
+  if (!geometry) return null
+  return <mesh geometry={geometry} material={ropeMat} castShadow receiveShadow />
+}
+
+export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverTop, toppings = [], dollops = [], strokes = [], ...group }: Props) {
   const sponge = useMemo(() => createFelt('#f4dfae', { fuzz: 0.8, grain: 1.6 }), [])
   const side = useMemo(() => coverSide ?? new Float32Array(CREAM_SLOTS), [coverSide])
   const top = useMemo(() => coverTop ?? new Float32Array(CREAM_SLOTS * 2), [coverTop])
@@ -162,6 +173,9 @@ export function CakeModel({ bake, rise = 1, showCream = false, coverSide, coverT
     <group {...group}>
       <mesh geometry={spongeGeometry()} material={sponge} scale={[1, 0.5 + 0.5 * rise, 1]} castShadow receiveShadow />
       {showCream && <mesh geometry={creamGeometry()} material={cream} castShadow receiveShadow />}
+      {strokes.map((pts, i) => (
+        <Rope key={i} pts={pts} />
+      ))}
       {dollops.map((d, i) => (
         <mesh
           key={i}

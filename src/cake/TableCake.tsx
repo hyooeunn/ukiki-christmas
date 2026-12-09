@@ -21,6 +21,7 @@ export function TableCake() {
         coverSide={side}
         coverTop={top}
         dollops={cake.dollops}
+        strokes={cake.strokes}
         toppings={cake.toppings}
         position={[0, 0.03, 0]}
         scale={0.62}

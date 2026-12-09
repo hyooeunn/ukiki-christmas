@@ -23,6 +23,8 @@ export type CakeResult = {
   coverTop: number[]
   /** 짤주머니로 짠 크림 */
   dollops?: Dollop[]
+  /** 쭉 짠 크림 줄 — 점들 [x,y,z, x,y,z, …] */
+  strokes?: number[][]
   toppings: Topping[]
 }
 
@@ -45,8 +47,19 @@ export const BAKE_ZONES: { from: number; to: number; grade: BakeGrade }[] = [
   { from: 0.88, to: 1, grade: 'burnt' },
 ]
 
-/** 짤주머니 하나로 짤 수 있는 송이 수 */
-export const DOLLOP_MAX = 28
+/** 짤주머니 하나에 든 크림 양 — 송이 하나 = 1, 줄은 0.2 길이마다 1 */
+export const PIPE_CREAM = 32
+const STROKE_UNIT = 0.2
+
+export function ropeLength(pts: number[]) {
+  let len = 0
+  for (let i = 3; i < pts.length; i += 3) len += Math.hypot(pts[i] - pts[i - 3], pts[i + 1] - pts[i - 2], pts[i + 2] - pts[i - 1])
+  return len
+}
+
+export function creamUsed(dollops: Dollop[], strokes: number[][]) {
+  return dollops.length + strokes.reduce((a, s) => a + ropeLength(s), 0) / STROKE_UNIT
+}
 
 /** 산 물건 하나로 올릴 수 있는 토핑 개수 */
 export const TOPPING_STOCK: Record<ToppingId, number> = { strawberry: 8, chocolate: 6, blueberry: 14 }
