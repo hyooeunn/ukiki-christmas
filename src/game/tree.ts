@@ -17,7 +17,7 @@ export const ORNAMENT_STOCK = 14
 /** 전구 한 묶음 길이 */
 export const LIGHT_LENGTH = 16
 /** 꼭대기 (별 꽂는 자리) */
-export const TREE_TOP = 3.28
+export const TREE_TOP = 3.38
 export const TREE_DECO_ITEMS: ItemId[] = ['lights', 'ornaments', 'star']
 
 export const emptyTree = (): TreeResult => ({ strands: [], ornaments: [], star: false })

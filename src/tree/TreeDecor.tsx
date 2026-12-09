@@ -7,6 +7,7 @@ import { ItemModel } from '../items/ItemModel'
 import { skyNight } from '../world/timeOfDay'
 import {
   bulbGeometry,
+  bulbGlowMats,
   bulbMats,
   buildStrand,
   capMat,
@@ -14,6 +15,7 @@ import {
   ornamentCapGeometry,
   ornamentMat,
   setTreeGlow,
+  socketGeometry,
   starHaloMat,
   wireMat,
 } from './treeShapes'
@@ -44,7 +46,11 @@ function Strand({ pts }: { pts: number[] }) {
     <group>
       <mesh geometry={built.wire} material={wireMat} />
       {built.bulbs.map((b, i) => (
-        <mesh key={i} geometry={bulbGeometry()} material={bulbMats[b.color]} position={b.p} />
+        <group key={i} position={b.p} quaternion={b.q}>
+          <mesh geometry={socketGeometry()} material={wireMat} />
+          <mesh geometry={bulbGeometry()} material={bulbMats[b.color]} />
+          <sprite material={bulbGlowMats[b.color]} position-y={-0.065} scale={0.32} />
+        </group>
       ))}
     </group>
   )
