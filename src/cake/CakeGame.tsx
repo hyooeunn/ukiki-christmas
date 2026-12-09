@@ -5,7 +5,8 @@ import {
   BAKE_ZONES,
   bakeGrade,
   CREAM_SLOTS,
-  DOLLOP_MAX,
+  creamUsed,
+  PIPE_CREAM,
   TOPPING_IDS,
   TOPPING_STOCK,
   type BakeGrade,
@@ -18,7 +19,7 @@ import { useGame } from '../game/store'
 import { createFelt } from '../world/felt'
 import { Felt } from '../world/soft'
 import { CakeModel } from './CakeModel'
-import { FrostScene, PipeScene, TopScene } from './DecorateScenes'
+import { FrostScene, PipeScene, TopScene, type PipeMode } from './DecorateScenes'
 import { bowlGeometry, ovenGeometry, whiskGeometry } from './kitchenProps'
 import { makeWashFruits, STRAWBERRY_COUNT, type CutState } from './prep'
 import { CutScene, WashScene } from './PrepScene'
@@ -95,6 +96,18 @@ function CakeSession() {
   )
   const [coverPct, setCoverPct] = useState(0)
   const [dollops, setDollops] = useState<Dollop[]>([])
+  const [strokes, setStrokes] = useState<number[][]>([])
+  const [pipeMode, setPipeMode] = useState<PipeMode>('dot')
+  /** 되돌리기용: 짠 순서 */
+  const [pipeOrder, setPipeOrder] = useState<PipeMode[]>([])
+  const creamLeft = PIPE_CREAM - creamUsed(dollops, strokes)
+  const undoPipe = () => {
+    const last = pipeOrder[pipeOrder.length - 1]
+    if (!last) return
+    setPipeOrder((o) => o.slice(0, -1))
+    if (last === 'dot') setDollops((l) => l.slice(0, -1))
+    else setStrokes((l) => l.slice(0, -1))
+  }
   // 토핑
   const [toppings, setToppings] = useState<Topping[]>([])
   const [selected, setSelected] = useState<ToppingId | null>(available[0] ?? null)
@@ -124,6 +137,7 @@ function CakeSession() {
       coverSide: Array.from(cover.side),
       coverTop: Array.from(cover.top),
       dollops,
+      strokes,
       toppings,
     })
     setTimeout(() => showToast('🍰 케이크 완성! 식탁에 올려 뒀어. 이제 트리를 꾸미자'), 300)
@@ -264,7 +278,19 @@ function CakeSession() {
                 side={cover.side}
                 top={cover.top}
                 dollops={dollops}
-                onAdd={(d) => setDollops((l) => [...l, d])}
+                strokes={strokes}
+                mode={pipeMode}
+                creamLeft={creamLeft}
+                onAdd={(d) => {
+                  setDollops((l) => [...l, d])
+                  setPipeOrder((o) => [...o, 'dot'])
+                }}
+                onStroke={(pt, start) => {
+                  if (start) {
+                    setStrokes((l) => [...l, [...pt]])
+                    setPipeOrder((o) => [...o, 'line'])
+                  } else setStrokes((l) => [...l.slice(0, -1), [...l[l.length - 1], ...pt]])
+                }}
                 onGrow={(sz) => setDollops((l) => (l.length ? [...l.slice(0, -1), { ...l[l.length - 1], s: sz }] : l))}
               />
             )}
@@ -275,6 +301,7 @@ function CakeSession() {
                 side={cover.side}
                 top={cover.top}
                 dollops={dollops}
+                strokes={strokes}
                 toppings={toppings}
                 selected={selected && used(selected) < TOPPING_STOCK[selected] ? selected : null}
                 rot={rot}
@@ -338,11 +365,27 @@ function CakeSession() {
           {stage === 'pipe' && (
             <>
               <p className="cake-tip">
-                윗면을 <b>꾹 누르고 있으면</b> 크림이 몽글몽글 커져. 테두리에 빙 둘러 짜 봐!
+                {pipeMode === 'dot' ? (
+                  <>
+                    윗면을 <b>꾹 누르고 있으면</b> 크림 송이가 몽글몽글 커져
+                  </>
+                ) : (
+                  <>
+                    <b>누른 채 움직이면</b> 크림이 쭉 짜져. 테두리나 글씨를 그려 봐!
+                  </>
+                )}
               </p>
-              <Gauge value={1 - dollops.length / DOLLOP_MAX} label={`크림 ${DOLLOP_MAX - dollops.length}번 남음`} />
-              <button className="felt cake-btn soft" onClick={() => setDollops((l) => l.slice(0, -1))} disabled={dollops.length === 0}>
-                ↩ 되돌리기
+              <div className="pipe-modes">
+                <button className={`felt cake-btn soft mini${pipeMode === 'dot' ? ' on' : ''}`} onClick={() => setPipeMode('dot')}>
+                  🌸 송이
+                </button>
+                <button className={`felt cake-btn soft mini${pipeMode === 'line' ? ' on' : ''}`} onClick={() => setPipeMode('line')}>
+                  〰 쭉 짜기
+                </button>
+              </div>
+              <Gauge value={Math.max(0, creamLeft) / PIPE_CREAM} label={`크림 ${Math.round((Math.max(0, creamLeft) / PIPE_CREAM) * 100)}% 남음`} />
+              <button className="felt cake-btn soft mini" onClick={undoPipe} disabled={pipeOrder.length === 0}>
+                ↩
               </button>
             </>
           )}

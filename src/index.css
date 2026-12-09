@@ -1093,3 +1093,7 @@ kbd {
   background: #fffaf2;
   box-shadow: 0 0 0 1px rgba(110, 70, 40, 0.25);
 }
+.pipe-modes {
+  display: flex;
+  gap: 6px;
+}
