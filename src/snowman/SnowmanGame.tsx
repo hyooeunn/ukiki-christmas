@@ -206,6 +206,7 @@ function SnowScene({
       </mesh>
       <group ref={spin}>
         <SnowmanModel
+          cell={0.02}
           base={base}
           head={head}
           deco={{ parts, scarf, hat }}

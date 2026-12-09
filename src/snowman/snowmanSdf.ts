@@ -1,0 +1,177 @@
+import { Color, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three'
+import { snowmanLayout, type SnowDeco, type SnowPart, type SnowPartKind } from '../game/snowman'
+import { sdEllipsoid, sdRoundCone, sdSphere, sdTorus, smax, smin, smoothstep } from '../sdf/sdf'
+import { buildGeometry } from '../world/geometry'
+
+/**
+ * ⛄ 눈사람 한 덩어리 SDF
+ * 몸통·머리·당근·단추·나뭇가지·목도리·털모자를 따로 붙이지 않고
+ * 전부 부드럽게 녹여 붙인 하나의 말랑한 메쉬로 빚어요. 색은 가장 가까운 부분 색을 칠하고
+ * 경계는 살짝 섞어서 바느질 자국처럼 자연스럽게.
+ */
+
+type Frame = { part: SnowPart; px: number; py: number; pz: number; m: number[]; reach: number }
+
+const Z = new Vector3(0, 0, 1)
+const REACH: Record<SnowPartKind, number> = { carrot: 0.36, coal: 0.08, branch: 0.7 }
+const BLEND: Record<SnowPartKind, number> = { carrot: 0.045, coal: 0.014, branch: 0.06 }
+
+/** 장식 하나의 좌표계 (+z가 몸 바깥) — 점을 장식 기준으로 옮기는 역회전 행렬 */
+function frameOf(part: SnowPart): Frame {
+  const q = new Quaternion().setFromUnitVectors(Z, new Vector3(part.dx, part.dy, part.dz).normalize())
+  q.multiply(new Quaternion().setFromAxisAngle(Z, part.spin))
+  const inv = new Matrix4().makeRotationFromQuaternion(q).transpose().elements
+  return { part, px: part.x, py: part.y, pz: part.z, m: inv, reach: REACH[part.kind] }
+}
+
+/** 장식 모양 (장식 좌표계) */
+export function partSdf(kind: SnowPartKind, x: number, y: number, z: number) {
+  if (kind === 'carrot') return sdRoundCone(x, y, z, [0, 0, -0.04], [0, 0, 0.3], 0.058, 0.012)
+  if (kind === 'coal') return sdEllipsoid(x, y, z, [0, 0, 0.004], [0.038, 0.038, 0.026])
+  // 통통한 털실 나뭇가지 + 손가락 두 갈래
+  let d = sdRoundCone(x, y, z, [0, 0, -0.08], [0, 0.04, 0.48], 0.036, 0.022)
+  d = smin(d, sdRoundCone(x, y, z, [0, 0.03, 0.34], [0.07, 0.13, 0.45], 0.019, 0.013), 0.02)
+  d = smin(d, sdRoundCone(x, y, z, [0, 0.04, 0.46], [-0.06, 0.12, 0.57], 0.018, 0.012), 0.018)
+  d = smin(d, sdRoundCone(x, y, z, [0, 0.04, 0.46], [0.05, -0.01, 0.59], 0.018, 0.012), 0.018)
+  return d
+}
+
+const local = (f: Frame, x: number, y: number, z: number): [number, number, number] => {
+  const dx = x - f.px
+  const dy = y - f.py
+  const dz = z - f.pz
+  const m = f.m
+  return [m[0] * dx + m[4] * dy + m[8] * dz, m[1] * dx + m[5] * dy + m[9] * dz, m[2] * dx + m[6] * dy + m[10] * dz]
+}
+
+/** 털모자 (반지름 1 머리 기준) */
+function beanie(x: number, y: number, z: number) {
+  const cap = smax(sdSphere(x, y, z, [0, -0.15, 0], 0.95), -y + 0.02, 0.05)
+  const brim = sdTorus(x, y, z, [0, 0.06, 0], 0.88, 0.15)
+  const pom = sdSphere(x, y, z, [0, 0.9, 0], 0.27)
+  return smin(smin(cap, brim, 0.08), pom, 0.1)
+}
+
+const tmp = new Color()
+const cache = new Map<string, BufferGeometry>()
+
+export function snowmanGeometry(base: number, head: number | null, deco: SnowDeco | null | undefined, cell = 0.016): BufferGeometry {
+  const key = JSON.stringify([base.toFixed(3), head?.toFixed(3), deco, cell])
+  const hit = cache.get(key)
+  if (hit) return hit
+
+  const L = snowmanLayout(base, head ?? 0)
+  const frames = (deco?.parts ?? []).map(frameOf)
+  const h = head ?? 0
+  const scarf = head && deco?.scarf ? deco.scarf : null
+  const hat = !!(head && deco?.hat)
+  const hatY = L.headY + h * 0.42
+  const hatS = h * 0.92
+  const hc = Math.cos(-0.12)
+  const hs = Math.sin(-0.12)
+
+  const bodyD = (x: number, y: number, z: number) => {
+    let d = sdEllipsoid(x, y, z, [0, L.baseY, 0], [base, base * 0.95, base])
+    if (head) d = smin(d, sdSphere(x, y, z, [0, L.headY, 0], head), 0.1)
+    return smax(d, -y, 0.04)
+  }
+  const scarfD = (x: number, y: number, z: number) => {
+    // 목에 감은 납작한 고리 + 앞으로 늘어진 꼬리
+    const sq = 0.62
+    const ring = sdTorus(x, L.neckY + (y - L.neckY) / sq, z, [0, L.neckY, 0], h * 0.97, h * 0.2) * sq
+    const tail = sdRoundCone(x, y, z, [h * 0.42, L.neckY - h * 0.03, h * 0.88], [h * 0.6, L.neckY - h * 0.55, h * 0.98], h * 0.15, h * 0.12)
+    return smin(ring, tail, h * 0.1)
+  }
+  const hatLocal = (x: number, y: number, z: number): [number, number, number] => {
+    const dx = (x - 0) / hatS
+    const dy = (y - hatY) / hatS
+    return [dx * hc - dy * hs, dx * hs + dy * hc, z / hatS]
+  }
+  const hatD = (x: number, y: number, z: number) => {
+    const [a, b, c] = hatLocal(x, y, z)
+    return beanie(a, b, c) * hatS
+  }
+  const partD = (f: Frame, x: number, y: number, z: number) => {
+    const dx = x - f.px
+    const dy = y - f.py
+    const dz = z - f.pz
+    // 멀리 있으면 계산 생략
+    if (dx * dx + dy * dy + dz * dz > f.reach * f.reach) return Math.sqrt(dx * dx + dy * dy + dz * dz) - f.reach + 0.05
+    const [a, b, c] = local(f, x, y, z)
+    return partSdf(f.part.kind, a, b, c)
+  }
+
+  const sdf = (x: number, y: number, z: number) => {
+    let d = bodyD(x, y, z)
+    for (const f of frames) d = smin(d, partD(f, x, y, z), BLEND[f.part.kind])
+    if (scarf) d = smin(d, scarfD(x, y, z), 0.035)
+    if (hat) d = smin(d, hatD(x, y, z), 0.035)
+    return d
+  }
+
+  const top = head ? L.top + (hat ? h * 0.75 : 0.05) : base * 1.9
+  const wide = base + (frames.some((f) => f.part.kind === 'branch') ? 0.75 : 0.42)
+  const geometry = buildGeometry(sdf, { min: [-wide, -0.02, -wide], max: [wide, top + 0.06, wide] }, cell, (x, y, z, _nx, ny, _nz, out) => {
+    // 가장 가까운 부분 두 개를 찾아서, 가까운 쪽 색 + 경계는 살짝 섞기
+    let best = bodyD(x, y, z)
+    let second = Infinity
+    let paint: (o: Color) => Color = (o) => o.set('#fbfbf8').lerp(tmp.set('#d7e3ee'), (1 - smoothstep(-0.6, 0.3, ny)) * 0.5 + (1 - smoothstep(0, 0.12, y)) * 0.3)
+    let paint2 = paint
+    const consider = (d: number, p: (o: Color) => Color) => {
+      if (d < best) {
+        second = best
+        paint2 = paint
+        best = d
+        paint = p
+      } else if (d < second) {
+        second = d
+        paint2 = p
+      }
+    }
+    for (const f of frames) {
+      const d = partD(f, x, y, z)
+      if (f.part.kind === 'carrot') {
+        const [, , c] = local(f, x, y, z)
+        consider(d - 0.004, (o) => {
+          o.set('#f26b1d')
+          if (Math.abs(Math.sin(c * 70)) < 0.15 && c > 0.04) o.lerp(tmp.set('#c4501a'), 0.6)
+          return o
+        })
+      } else if (f.part.kind === 'coal') consider(d - 0.004, (o) => o.set('#2a2228'))
+      else consider(d - 0.004, (o) => o.set('#8a5a3b'))
+    }
+    if (scarf)
+      consider(scarfD(x, y, z) - 0.004, (o) => {
+        o.set(scarf)
+        // 줄무늬
+        const st = y < L.neckY - h * 0.12 ? Math.sin(y * 60) : Math.sin(Math.atan2(z, x) * 8)
+        return st > 0.6 ? o.lerp(tmp.set('#fffaf3'), 0.55) : o
+      })
+    if (hat)
+      consider(hatD(x, y, z) - 0.004, (o) => {
+        const [a, b, c] = hatLocal(x, y, z)
+        if (b > 0.66) return o.set('#fffaf3')
+        if (b < 0.22) return o.set('#f6e9dc')
+        o.set('#d65a4f')
+        if (Math.abs(Math.sin(Math.atan2(c, a) * 14)) < 0.22) o.lerp(tmp.set('#b9463d'), 0.6)
+        return o
+      })
+    paint(out)
+    if (second < Infinity) {
+      // 경계 0.01 안쪽은 반반 섞여서 부드럽게
+      const t = smoothstep(0, 0.012, second - best)
+      if (t < 1) out.lerp(paint2(new Color()), (1 - t) * 0.5)
+    }
+    return out
+  })
+  cache.set(key, geometry)
+  // 너무 쌓이지 않게
+  if (cache.size > 12) {
+    const first = cache.keys().next().value
+    if (first !== undefined && first !== key) {
+      cache.get(first)?.dispose()
+      cache.delete(first)
+    }
+  }
+  return geometry
+}
