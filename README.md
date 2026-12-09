@@ -25,7 +25,8 @@ npm run dev
 - [React Three Fiber](https://r3f.docs.pmnd.rs) + drei — 3D 렌더링
 - @react-three/rapier — 물리, 충돌
 - Zustand — 게임 상태 (시간, 코인, 상호작용)
-- `MeshToonMaterial` + 3단 gradientMap + `<Outlines>` — 툰 셰이딩
+- 펠트/털 재질 (`MeshPhysicalMaterial` sheen + 노이즈) — 봉제 인형 디오라마 느낌
+- @react-three/postprocessing N8AO — 맞닿는 곳의 은은한 그늘
 
 ## 폴더 구조
 
@@ -44,8 +45,10 @@ src/
 ├─ dev/
 │  └─ ModelViewer.tsx  # 캐릭터 뷰어 (주소 뒤에 ?viewer)
 ├─ world/
-│  ├─ toon.tsx         # ToonMaterial, ToonBox
-│  ├─ toonStyle.ts     # 툰 그라디언트, 외곽선 색
+│  ├─ felt.ts          # 펠트/털 재질 (색별로 공유)
+│  ├─ soft.tsx         # Felt(재질), SoftBox(둥근 쿠션 상자)
+│  ├─ plushProps.tsx   # SDF로 만든 말랑한 소나무, 거실 트리, 눈사람
+│  ├─ FeltSign.tsx     # 3D 펠트 간판
 │  ├─ Wall.tsx         # 벽(카메라 쪽은 낮게 잘라 보여 줌), 가구용 Solid
 │  ├─ Interactable.tsx # 가까이 가면 [E] 말풍선이 뜨는 상호작용 지점
 │  ├─ House.tsx        # 몽숭이네 집: 내 방, 거실, 부엌
@@ -94,6 +97,6 @@ src/
 | 12/12~13 | 케이크 미니게임 |
 | 12/14 | 트리 꾸미기, 전구 스위치 연출 |
 | 12/15 | 친구 도착, 반응, 엔딩 |
-| 12/16 | 에셋 교체, 툰 연출 |
+| 12/16 | 소품 추가, 연출 다듬기 |
 | 12/17 | 단체사진 저장, 사운드 |
 | 12/18 | 테스트 후 배포 🚀 |

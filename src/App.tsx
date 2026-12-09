@@ -1,5 +1,6 @@
 import { KeyboardControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
+import { EffectComposer, N8AO } from '@react-three/postprocessing'
 import { Physics } from '@react-three/rapier'
 import { Suspense } from 'react'
 import { ModelViewer } from './dev/ModelViewer'
@@ -34,6 +35,10 @@ export default function App() {
           </Physics>
         </Suspense>
         <Snow />
+        {/* 맞닿는 곳에 생기는 은은한 그늘 → 인형 디오라마 느낌 */}
+        <EffectComposer multisampling={4}>
+          <N8AO aoRadius={0.8} distanceFalloff={0.6} intensity={2.2} color="#4a3628" halfRes />
+        </EffectComposer>
       </Canvas>
       <HUD />
     </KeyboardControls>

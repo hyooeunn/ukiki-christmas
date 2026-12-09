@@ -167,17 +167,6 @@ kbd {
   }
 }
 
-.sign {
-  padding: 10px 26px;
-  background: var(--green);
-  color: white;
-  border: 4px solid var(--ink);
-  border-radius: 14px;
-  font-size: 34px;
-  font-weight: 800;
-  white-space: nowrap;
-  user-select: none;
-}
 
 /* ── 캐릭터 뷰어 (?viewer) ── */
 .viewer-toggle {

@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { Monsoong, type MotionState } from '../player/Monsoong'
-import { ToonMaterial } from '../world/toon'
+import { Felt } from '../world/soft'
 
 /**
  * 캐릭터 뷰어 — 주소 뒤에 ?viewer 를 붙이면 열려요.
@@ -31,7 +31,7 @@ export function ModelViewer() {
         <Monsoong motion={motion} />
         <mesh rotation-x={-Math.PI / 2} receiveShadow>
           <circleGeometry args={[2, 48]} />
-          <ToonMaterial color="#f3f7fb" />
+          <Felt color="#f3f7fb" />
         </mesh>
         <OrbitControls target={[0, 0.78, 0]} />
       </Canvas>
