@@ -1,6 +1,6 @@
-import { RoundedBox } from '@react-three/drei'
 import type { ThreeElements } from '@react-three/fiber'
 import { getFelt, type FeltOptions } from './felt'
+import { roundedBox } from './geometry'
 
 type FeltProps = { color: string } & FeltOptions
 
@@ -22,9 +22,10 @@ export function SoftBox({ size, color, radius, fuzz, ...props }: SoftBoxProps) {
   const r = radius ?? Math.min(...size) * 0.3
   return (
     <group {...props}>
-      <RoundedBox args={size} radius={Math.min(r, Math.min(...size) / 2 - 0.001)} smoothness={4} castShadow receiveShadow>
+      {/* 같은 크기끼리는 모양을 나눠 써요. 작은 상자는 그림자를 안 드리워서 가볍게 */}
+      <mesh geometry={roundedBox(size[0], size[1], size[2], Math.min(r, Math.min(...size) / 2 - 0.001))} castShadow={Math.max(...size) > 0.5} receiveShadow>
         <Felt color={color} fuzz={fuzz} />
-      </RoundedBox>
+      </mesh>
     </group>
   )
 }

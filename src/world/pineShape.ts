@@ -87,7 +87,7 @@ function outdoorPineSdf(x: number, y: number, z: number) {
 const OUT_GREEN = new Color('#4f9a6e')
 
 export const snowPineGeometry = lazy(() =>
-  buildGeometry(outdoorPineSdf, { min: [-0.95, -0.05, -0.95], max: [0.95, 3.15, 0.95] }, 0.045, (x, y, z, _nx, ny, _nz, out) => {
+  buildGeometry(outdoorPineSdf, { min: [-0.95, -0.05, -0.95], max: [0.95, 3.15, 0.95] }, 0.065, (x, y, z, _nx, ny, _nz, out) => {
     if (y < 0.55 && Math.hypot(x, z) < 0.3) return out.copy(BARK)
     out.copy(OUT_GREEN).lerp(SNOW, smoothstep(0.45, 0.7, ny))
   }),

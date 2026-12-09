@@ -35,7 +35,7 @@ export function roundedBox(w: number, h: number, d: number, r = Math.min(w, h, d
   const key = `${w}|${h}|${d}|${r}`
   let g = roundedCache.get(key)
   if (!g) {
-    g = new RoundedBoxGeometry(w, h, d, 3, r)
+    g = new RoundedBoxGeometry(w, h, d, 2, r)
     roundedCache.set(key, g)
   }
   return g
