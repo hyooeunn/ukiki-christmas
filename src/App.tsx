@@ -11,6 +11,7 @@ import { HUD } from './ui/HUD'
 import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
 import { SnowJob } from './job/SnowJob'
+import { TreeGame } from './tree/TreeGame'
 import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
 import { Shop } from './ui/Shop'
@@ -29,8 +30,8 @@ export default function App() {
 }
 
 function Game() {
-  // 케이크 만들기 화면이 열려 있으면 큰 맵은 잠깐 멈춰요 (가볍게)
-  const cakeOpen = useGame((s) => s.cakeOpen)
+  // 케이크·트리 꾸미기 화면이 열려 있으면 큰 맵은 잠깐 멈춰요 (가볍게)
+  const paused = useGame((s) => s.cakeOpen || s.treeOpen)
 
   // 첫 화면이 뜨고 나서 상품 메쉬를 미리 만들어 둬요
   useEffect(() => {
@@ -41,7 +42,7 @@ function Game() {
   return (
     <KeyboardControls map={keyMap}>
       <Canvas
-        frameloop={cakeOpen ? 'never' : 'always'}
+        frameloop={paused ? 'never' : 'always'}
         shadows="percentage"
         dpr={[1, 2]}
         camera={{ fov: 40, near: 0.1, far: 120, position: [-6, 11, 11] }}
@@ -71,6 +72,7 @@ function Game() {
       <HUD />
       <Shop />
       <CakeGame />
+      <TreeGame />
       <Phone />
     </KeyboardControls>
   )

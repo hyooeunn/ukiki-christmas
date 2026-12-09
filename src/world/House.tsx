@@ -1,4 +1,5 @@
 import { useGame } from '../game/store'
+import { TREE_DECO_ITEMS } from '../game/tree'
 import { Interactable } from './Interactable'
 import { LivingTree } from './plushProps'
 import { Felt, SoftBox } from './soft'
@@ -66,7 +67,13 @@ export function House() {
         position={[6.6, 0, -3.8]}
         radius={2.4}
         bubbleHeight={4}
-        onInteract={() => toast('🎄 아직 장식이 없어! 마트에서 사 오자')}
+        onInteract={() => {
+          const g = useGame.getState()
+          const has = TREE_DECO_ITEMS.some((id) => g.inventory.includes(id))
+          if (has) return g.openTree()
+          if (g.tree) return toast(g.treeLit ? '🎄 반짝반짝! 스위치로 끌 수도 있어' : '🎄 다 꾸몄어! 스위치를 켜 볼까?')
+          toast('🎄 아직 장식이 없어! 마트에서 사 오자')
+        }}
       />
       {/* 소파 */}
       <Solid position={[2, 0, 4.8]} size={[3.2, 0.5, 1.1]} color="#d9534f" />
@@ -86,7 +93,12 @@ export function House() {
         position={[2.5, 0, -5.4]}
         radius={1.3}
         bubbleHeight={2.4}
-        onInteract={() => toast('💡 트리를 다 꾸미고 켜자!')}
+        onInteract={() => {
+          const g = useGame.getState()
+          if (!g.tree) return toast('💡 트리를 다 꾸미고 켜자!')
+          g.toggleTreeLit()
+          toast(g.treeLit ? '💡 딸깍! 트리를 껐어' : '✨ 딸깍! 트리에 불이 켜졌어')
+        }}
       />
 
       {/* ── 부엌 ── */}

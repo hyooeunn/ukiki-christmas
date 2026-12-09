@@ -39,6 +39,8 @@ export function HUD() {
   const coins = useGame((s) => s.coins)
   const phase = useGame((s) => s.phase)
   const toast = useGame((s) => s.toast)
+  const treeDone = useGame((s) => s.tree !== null)
+  const objective = phase === 'decorate' && treeDone ? '7시에 친구들이 와! 알바나 장보기로 마저 준비하자' : OBJECTIVE[phase]
 
   return (
     <div className="hud">
@@ -46,7 +48,7 @@ export function HUD() {
         <div className="felt objective">
           <span className="pompom" />
           <span className="label">오늘 할 일</span>
-          {OBJECTIVE[phase]}
+          {objective}
         </div>
         <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
           <span className="date">12월 25일 🎄</span>
