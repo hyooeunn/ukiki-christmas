@@ -842,3 +842,228 @@ kbd {
   font-weight: 600;
   color: var(--text-soft);
 }
+
+/* ── 🍰 케이크 만들기 ── */
+.cake-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(255, 236, 214, 0.35), rgba(70, 44, 28, 0.45));
+  backdrop-filter: blur(4px);
+  animation: fade-in 0.25s ease-out;
+}
+.cake-frame {
+  --r: 36px;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 94vw);
+  height: min(700px, 90vh);
+  padding: 18px 20px 16px;
+  animation: phone-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cake-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 6px 12px;
+}
+.cake-title {
+  font-size: 19px;
+  font-weight: 800;
+}
+.cake-steps {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cake-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  background: var(--cream-2);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 800;
+  transition: all 0.3s;
+}
+.cake-steps li .dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fffaf3;
+  font-size: 13px;
+}
+.cake-steps li.now {
+  background: #fbe8b8;
+  color: var(--text);
+  transform: scale(1.06);
+}
+.cake-steps li.done {
+  background: #e3f1e2;
+  color: var(--green);
+}
+.cake-steps li.done .dot {
+  background: var(--green);
+  color: #fff;
+}
+.cake-close {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: var(--cream-2);
+  color: var(--text-soft);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cake-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  box-shadow: inset 0 3px 10px rgba(110, 70, 40, 0.2);
+  cursor: crosshair;
+}
+.grade-bubble {
+  --r: 999px;
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  padding: 12px 24px;
+  font-size: 18px;
+  font-weight: 800;
+  transform: translateX(-50%);
+  animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cake-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 62px;
+  padding: 14px 6px 0;
+}
+.cake-tip {
+  margin: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 650;
+}
+.cake-tip b {
+  color: var(--red);
+}
+.gauge {
+  position: relative;
+  width: 240px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cream-2);
+  box-shadow: inset 0 2px 4px rgba(110, 70, 40, 0.18);
+}
+.gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f5d06b, #7fc08e);
+  transition: width 0.15s;
+}
+.gauge span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.gauge.bake i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.gauge.bake .marker {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px #fffaf3;
+}
+.cake-btn {
+  --c: var(--red);
+  --r: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: none;
+  background: none;
+  color: #fffaf3;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cake-btn.go {
+  --c: var(--green);
+}
+.cake-btn.soft {
+  --c: var(--cream-2);
+  color: var(--text);
+}
+.cake-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.topping-tray {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+.topping-btn {
+  --c: #fffaf3;
+  --r: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 6px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.topping-btn img {
+  width: 40px;
+  height: 40px;
+}
+.topping-btn b {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cream-2);
+  font-size: 12px;
+}
+.topping-btn.on {
+  --c: #fbe8b8;
+  transform: translateY(-3px);
+}
+.topping-btn:disabled {
+  opacity: 0.4;
+}
