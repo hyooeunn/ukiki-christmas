@@ -7,6 +7,7 @@ import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
 import { Player } from './player/Player'
 import { HUD } from './ui/HUD'
+import { Phone } from './ui/Phone'
 import { Ground } from './world/Ground'
 import { House } from './world/House'
 import { Lights } from './world/Lights'
@@ -41,6 +42,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       <HUD />
+      <Phone />
     </KeyboardControls>
   )
 }

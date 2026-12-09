@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import { formatClock, useGame, type Phase } from '../game/store'
 
 const OBJECTIVE: Record<Phase, string> = {
-  morning: '폰을 확인하고 파티 준비를 시작하자',
+  morning: '📱 단톡방을 확인하자 (Tab)',
   shopping: '마트에서 재료와 장식을 사 오자',
   cake: '부엌에서 케이크를 만들자',
   decorate: '트리와 방을 꾸미자',
@@ -9,8 +10,32 @@ const OBJECTIVE: Record<Phase, string> = {
   ending: '메리 크리스마스!',
 }
 
+/** 시각이 바뀌면 숫자가 휘리릭 넘어가요 */
+function useAnimatedMinutes(target: number) {
+  const [shown, setShown] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = performance.now()
+    const begin = from.current
+    const duration = Math.min(1800, 300 + Math.abs(target - begin) * 4)
+    let raf = 0
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const value = Math.round(begin + (target - begin) * eased)
+      from.current = value
+      setShown(value)
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target])
+  return { shown, changing: shown !== target }
+}
+
 export function HUD() {
   const minutes = useGame((s) => s.minutes)
+  const clock = useAnimatedMinutes(minutes)
   const coins = useGame((s) => s.coins)
   const phase = useGame((s) => s.phase)
   const toast = useGame((s) => s.toast)
@@ -22,9 +47,9 @@ export function HUD() {
           <span className="label">오늘 할 일</span>
           {OBJECTIVE[phase]}
         </div>
-        <div className="card clock">
+        <div className={`card clock${clock.changing ? ' ticking' : ''}`}>
           <span className="date">12월 25일 🎄</span>
-          <strong>{formatClock(minutes)}</strong>
+          <strong>{formatClock(clock.shown)}</strong>
           <span className="coins">🪙 {coins}</span>
         </div>
       </div>
@@ -47,6 +72,9 @@ export function HUD() {
         </span>
         <span>
           <kbd>E</kbd> 상호작용
+        </span>
+        <span>
+          <kbd>Tab</kbd> 폰
         </span>
       </div>
     </div>

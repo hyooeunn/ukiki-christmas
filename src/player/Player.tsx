@@ -60,6 +60,8 @@ export function Player() {
       0,
       Number(keys.back) - Number(keys.forward),
     )
+    // 폰을 보는 동안은 멈춰 있기
+    if (useGame.getState().phoneOpen) dir.set(0, 0, 0)
     const moving = dir.lengthSq() > 0
     if (moving) dir.normalize()
 

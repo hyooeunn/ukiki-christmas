@@ -1,11 +1,68 @@
-/** 크리스마스 아침: 포근한 하늘빛 + 부드러운 햇살 (인형 디오라마 느낌) */
+import { useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import { Color, DirectionalLight, Fog, HemisphereLight, PointLight } from 'three'
+import { useGame } from '../game/store'
+import { createSky, lampBulbMaterial, sampleSky } from './timeOfDay'
+
+/** 밤이 되면 켜지는 따뜻한 실내등 (내 방, 거실, 부엌, 마트) */
+const INDOOR_LIGHTS: [number, number, number][] = [
+  [-6, 2.6, 2],
+  [3, 2.6, 0],
+  [7, 2.6, 3],
+  [0, 2.8, -24],
+]
+
+// 씬에 하나뿐이라 모듈에 둬요 (매 프레임 새로 만들지 않게)
+const target = createSky()
+const current = sampleSky(useGame.getState().minutes, createSky())
+
+/**
+ * 시간에 따라 바뀌는 하늘과 빛.
+ * 시계가 갑자기 몇 시간 넘어가도 몇 초에 걸쳐 노을이 지듯 부드럽게 바뀌어요.
+ */
 export function Lights() {
+  const bg = useRef<Color>(null)
+  const fog = useRef<Fog>(null)
+  const sun = useRef<DirectionalLight>(null)
+  const hemi = useRef<HemisphereLight>(null)
+  const indoor = useRef<(PointLight | null)[]>([])
+
+
+  useFrame((_, delta) => {
+    sampleSky(useGame.getState().minutes, target)
+    const k = 1 - Math.exp(-1.6 * Math.min(delta, 0.1))
+    current.sky.lerp(target.sky, k)
+    current.sun.lerp(target.sun, k)
+    current.hemiSky.lerp(target.hemiSky, k)
+    current.hemiGround.lerp(target.hemiGround, k)
+    current.sunPos.lerp(target.sunPos, k)
+    current.sunIntensity += (target.sunIntensity - current.sunIntensity) * k
+    current.hemiIntensity += (target.hemiIntensity - current.hemiIntensity) * k
+    current.night += (target.night - current.night) * k
+
+    bg.current?.copy(current.sky)
+    fog.current?.color.copy(current.sky)
+    if (sun.current) {
+      sun.current.color.copy(current.sun)
+      sun.current.intensity = current.sunIntensity
+      sun.current.position.copy(current.sunPos)
+    }
+    if (hemi.current) {
+      hemi.current.color.copy(current.hemiSky)
+      hemi.current.groundColor.copy(current.hemiGround)
+      hemi.current.intensity = current.hemiIntensity
+    }
+    lampBulbMaterial.emissiveIntensity = 0.3 + current.night * 2.7
+    for (const light of indoor.current) if (light) light.intensity = current.night * 9
+  })
+
   return (
     <>
-      <color attach="background" args={['#dfeaf3']} />
-      <fog attach="fog" args={['#dfeaf3', 26, 58]} />
-      <hemisphereLight args={['#fff6ec', '#c3d2df', 1.5]} />
+      <color ref={bg} attach="background" args={['#dfeaf3']} />
+      <fog ref={fog} attach="fog" args={['#dfeaf3', 26, 58]} />
+      <hemisphereLight ref={hemi} args={['#fff6ec', '#c3d2df', 1.5]} />
       <directionalLight
+        ref={sun}
         castShadow
         position={[8, 16, 10]}
         intensity={2.1}
@@ -23,6 +80,19 @@ export function Lights() {
       />
       {/* 반대편에서 살짝 채워 주는 빛 → 그림자 쪽도 칙칙하지 않게 */}
       <directionalLight position={[-10, 8, -6]} intensity={0.5} color="#dfe9ff" />
+      {INDOOR_LIGHTS.map((p, i) => (
+        <pointLight
+          key={i}
+          ref={(l) => {
+            indoor.current[i] = l
+          }}
+          position={p}
+          color="#ffc988"
+          intensity={0}
+          distance={11}
+          decay={1.4}
+        />
+      ))}
     </>
   )
 }

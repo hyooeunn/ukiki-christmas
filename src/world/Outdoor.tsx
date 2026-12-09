@@ -1,9 +1,13 @@
+import { useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import type { PointLight } from 'three'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../game/store'
 import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
 import { Pine, Snowman } from './plushProps'
 import { Felt, SoftBox } from './soft'
+import { lampBulbMaterial } from './timeOfDay'
 import { Solid, Wall } from './Wall'
 
 /** 마당, 길가, 동네 마트 */
@@ -116,10 +120,20 @@ function StreetLamp({ position }: { position: [number, number, number] }) {
         <capsuleGeometry args={[0.11, 3, 8, 16]} />
         <Felt color="#5b6b7d" />
       </mesh>
-      <mesh position={[0, 3.35, 0]}>
+      <mesh position={[0, 3.35, 0]} material={lampBulbMaterial}>
         <sphereGeometry args={[0.3, 24, 16]} />
-        <meshStandardMaterial color="#fff1c9" emissive="#ffd98a" emissiveIntensity={0.8} />
       </mesh>
+      {/* 밤에 가로등 아래를 비추는 빛 */}
+      <LampGlow />
     </RigidBody>
   )
+}
+
+/** 가로등 불빛 — 전구 밝기(밤 정도)를 따라 켜져요 */
+function LampGlow() {
+  const light = useRef<PointLight>(null)
+  useFrame(() => {
+    if (light.current) light.current.intensity = Math.max(0, lampBulbMaterial.emissiveIntensity - 0.3) * 2.6
+  })
+  return <pointLight ref={light} position={[0, 3.1, 0.6]} color="#ffd590" intensity={0} distance={8} decay={1.3} />
 }

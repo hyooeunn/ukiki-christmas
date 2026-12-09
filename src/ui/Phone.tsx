@@ -1,0 +1,169 @@
+import { useEffect, useRef, useState } from 'react'
+import { FRIEND_BY_ID, MORNING_CHAT, MORNING_REPLY, type ChatMessage } from '../game/friendsData'
+import { useGame } from '../game/store'
+
+const TYPING_MS = 850
+const GAP_MS = 250
+
+/**
+ * 📱 단톡방.
+ * - 처음 열면 친구들 메시지가 하나씩 "입력 중…" 후 도착해요
+ * - 다 읽으면 답장 → 장보기 단계 시작
+ * - Tab으로 언제든 다시 열어 힌트를 볼 수 있어요
+ */
+export function Phone() {
+  const open = useGame((s) => s.phoneOpen)
+  const replied = useGame((s) => s.phoneRead)
+  const togglePhone = useGame((s) => s.togglePhone)
+  const closePhone = useGame((s) => s.closePhone)
+  const replyMorningChat = useGame((s) => s.replyMorningChat)
+  const showToast = useGame((s) => s.showToast)
+
+  const [shown, setShown] = useState(0)
+  const [typing, setTyping] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+  const allShown = shown >= MORNING_CHAT.length
+
+  // 열려 있는 동안만 다음 메시지가 도착해요 (닫으면 멈췄다가 다시 열면 이어서)
+  useEffect(() => {
+    if (!open || allShown) return
+    const start = setTimeout(() => setTyping(true), GAP_MS)
+    const arrive = setTimeout(() => {
+      setTyping(false)
+      setShown((n) => n + 1)
+    }, GAP_MS + TYPING_MS)
+    return () => {
+      clearTimeout(start)
+      clearTimeout(arrive)
+    }
+  }, [open, shown, allShown])
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
+  }, [shown, typing, replied])
+
+  const reply = () => {
+    if (!allShown || replied) return
+    replyMorningChat()
+    setTimeout(() => {
+      closePhone()
+      showToast('📝 오늘 할 일: 마트에서 케이크 재료랑 트리 장식 사 오기!')
+    }, 1300)
+  }
+
+  // Tab: 열고 닫기 / Esc: 닫기 / E·Enter·Space: 답장
+  const replyRef = useRef(reply)
+  useEffect(() => {
+    replyRef.current = reply
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Tab') {
+        e.preventDefault()
+        togglePhone()
+        return
+      }
+      if (!useGame.getState().phoneOpen) return
+      if (e.code === 'Escape') closePhone()
+      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') replyRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [togglePhone, closePhone])
+
+  // 게임 시작하고 잠시 뒤 "띠링!"
+  useEffect(() => {
+    const t = setTimeout(() => showToast('📱 띠링! 단톡방에 새 메시지가 왔어 (Tab)'), 1500)
+    return () => clearTimeout(t)
+  }, [showToast])
+
+  const messages: ChatMessage[] = MORNING_CHAT.slice(0, shown)
+  if (replied) messages.push(MORNING_REPLY)
+  const nextFrom = MORNING_CHAT[shown]?.from
+
+  return (
+    <>
+      {!open && (
+        <button className="phone-badge" onClick={togglePhone} aria-label="폰 열기">
+          📱<kbd>Tab</kbd>
+          {!replied && <span className="dot" />}
+        </button>
+      )}
+
+      {open && (
+        <div className="phone-backdrop" onClick={closePhone}>
+          <div className="phone" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="단톡방">
+            <div className="phone-notch" />
+            <header className="phone-header">
+              <span className="title">🎄 크리스마스 파티방</span>
+              <span className="count">5</span>
+            </header>
+
+            <div className="chat" ref={listRef}>
+              <div className="chat-date">12월 25일 크리스마스</div>
+              {messages.map((m, i) => (
+                <Bubble key={i} message={m} continued={i > 0 && messages[i - 1].from === m.from} />
+              ))}
+              {typing && nextFrom && nextFrom !== 'me' && (
+                <div className="msg left">
+                  <Avatar id={nextFrom} />
+                  <div className="body">
+                    <span className="name">{FRIEND_BY_ID[nextFrom].name}</span>
+                    <div className="bubble-text typing">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <footer className="phone-footer">
+              {allShown && !replied ? (
+                <button className="reply" onClick={reply}>
+                  <span>{MORNING_REPLY.text}</span>
+                  <kbd>E</kbd>
+                </button>
+              ) : (
+                <div className="input-fake">{replied ? '다시 보려면 언제든 Tab!' : '메시지 도착 중…'}</div>
+              )}
+            </footer>
+          </div>
+          <p className="phone-hint">
+            <kbd>Tab</kbd> 또는 <kbd>Esc</kbd> 닫기
+          </p>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Avatar({ id }: { id: keyof typeof FRIEND_BY_ID }) {
+  const f = FRIEND_BY_ID[id]
+  return (
+    <span className="avatar" style={{ background: f.color }}>
+      {f.emoji}
+    </span>
+  )
+}
+
+function Bubble({ message, continued }: { message: ChatMessage; continued: boolean }) {
+  if (message.from === 'me') {
+    return (
+      <div className="msg right">
+        <div className="bubble-text">{message.text}</div>
+      </div>
+    )
+  }
+  const f = FRIEND_BY_ID[message.from]
+  return (
+    <div className={`msg left${continued ? ' continued' : ''}`}>
+      {continued ? <span className="avatar ghost" /> : <Avatar id={f.id} />}
+      <div className="body">
+        {!continued && <span className="name">{f.name}</span>}
+        <div className="bubble-text">{message.text}</div>
+      </div>
+    </div>
+  )
+}

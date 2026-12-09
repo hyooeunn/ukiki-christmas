@@ -12,6 +12,7 @@ import { Solid, Wall } from './Wall'
  */
 export function House() {
   const toast = useGame((s) => s.showToast)
+  const openPhone = useGame((s) => s.openPhone)
 
   return (
     <group>
@@ -54,7 +55,7 @@ export function House() {
         label="폰 확인하기"
         position={[-5.8, 0, 5.2]}
         radius={2}
-        onInteract={() => toast('📱 모모: "메리크리스마스!! 오늘 저녁 7시에 너네 집 간다~ 🎉"')}
+        onInteract={openPhone}
       />
 
       {/* ── 거실 ── */}

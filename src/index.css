@@ -78,6 +78,18 @@ canvas {
 .clock strong {
   font-size: 22px;
   letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock.ticking strong {
+  color: var(--red);
+  animation: tick 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes tick {
+  to {
+    transform: scale(1.08);
+  }
 }
 
 .clock .coins {
@@ -182,4 +194,254 @@ kbd {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* ── 📱 단톡방 ── */
+.phone-badge {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 8px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.phone-badge kbd {
+  margin: 0;
+}
+.phone-badge .dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--red);
+  animation: ping 1.2s ease-in-out infinite;
+}
+@keyframes ping {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+.phone-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(61, 42, 32, 0.28);
+  backdrop-filter: blur(2px);
+  animation: fade-in 0.2s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 92vw);
+  height: min(600px, 80vh);
+  padding: 14px 10px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 44px;
+  background: #fff4e8;
+  box-shadow:
+    0 8px 0 var(--ink),
+    inset 0 0 0 6px #f3dcc6;
+  animation: phone-up 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes phone-up {
+  from {
+    transform: translateY(40px) rotate(-3deg) scale(0.9);
+    opacity: 0;
+  }
+}
+.phone-notch {
+  width: 86px;
+  height: 18px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+.phone-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 12px;
+  border-bottom: 2px dashed #e5c9ae;
+}
+.phone-header .title {
+  font-size: 16px;
+  font-weight: 800;
+}
+.phone-header .count {
+  font-size: 13px;
+  font-weight: 700;
+  color: #a98b74;
+}
+
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 10px;
+  scrollbar-width: none;
+}
+.chat-date {
+  align-self: center;
+  margin-bottom: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #f1dcc6;
+  color: #8f7360;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.msg {
+  display: flex;
+  gap: 8px;
+  animation: bubble-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.msg.continued {
+  margin-top: -2px;
+}
+.msg.right {
+  justify-content: flex-end;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  font-size: 22px;
+}
+.avatar.ghost {
+  visibility: hidden;
+}
+.msg .body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.msg .name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8f7360;
+}
+.bubble-text {
+  max-width: 230px;
+  padding: 9px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 18px 18px 18px;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.msg.right .bubble-text {
+  border-radius: 18px 4px 18px 18px;
+  background: var(--green);
+  color: white;
+}
+.bubble-text.typing {
+  display: flex;
+  gap: 4px;
+  padding: 13px 14px;
+}
+.bubble-text.typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c4a991;
+  animation: typing 0.9s ease-in-out infinite;
+}
+.bubble-text.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.bubble-text.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  30% {
+    transform: translateY(-4px);
+    background: #8f7360;
+  }
+}
+
+.phone-footer {
+  padding: 8px 6px 4px;
+}
+.phone-footer .reply,
+.phone-footer .input-fake {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px 11px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.phone-footer .reply {
+  background: var(--green);
+  color: white;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  animation: reply-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.phone-footer .reply kbd {
+  color: var(--ink);
+}
+@keyframes reply-in {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+.phone-footer .input-fake {
+  justify-content: center;
+  background: #fffaf3;
+  color: #b09580;
+}
+.phone-hint {
+  margin: 0;
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+}
+.phone-hint kbd {
+  color: var(--ink);
 }
