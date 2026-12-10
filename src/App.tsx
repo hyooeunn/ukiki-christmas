@@ -25,6 +25,7 @@ import { PartyTrigger, PartyUI } from './party/PartyUI'
 import { ShadowTrim } from './world/ShadowTrim'
 import { preloadItems } from './items/preload'
 import { Phone } from './ui/Phone'
+import { Inventory } from './ui/Inventory'
 import { Shop } from './ui/Shop'
 import { HouseDecor } from './world/decor/HouseDecor'
 import { MartDecor } from './world/decor/MartDecor'
@@ -116,6 +117,7 @@ function Game() {
           <CocoaGame />
           <SnowmanGame />
           {!inParty && <Phone />}
+          {!inParty && <Inventory />}
         </>
       )}
       <Title />

@@ -43,7 +43,8 @@ const pinGeometry = lazy(() =>
     (x, y, z, _nx, _ny, _nz, out) => (Math.hypot(x, y - 0.33, z) < 0.09 ? out.set('#fffaf3') : out.set('#ffffff')),
   ),
 )
-const arrowMat = new MeshStandardMaterial({ color: '#ff4f45', emissive: '#e8322a', emissiveIntensity: 0.45, roughness: 0.55, vertexColors: true })
+// 몽숭이 몸에 가려도 보이게 맨 위에 그려요
+const arrowMat = new MeshStandardMaterial({ color: '#ff4f45', emissive: '#e8322a', emissiveIntensity: 0.55, roughness: 0.55, vertexColors: true, depthTest: false, transparent: true })
 // 벽·지붕 너머로도 보이게
 const pinMat = new MeshStandardMaterial({ color: '#ff4f45', emissive: '#e8322a', emissiveIntensity: 0.6, roughness: 0.5, vertexColors: true, depthTest: false, transparent: true })
 
@@ -72,7 +73,7 @@ export function GuideWorld() {
     const time = state.clock.elapsedTime
     const ux = dx / d
     const uz = dz / d
-    const r = 1.05 + Math.sin(time * 5) * 0.08
+    const r = 1.55 + Math.sin(time * 5) * 0.1
     a.position.set(playerPos.x + ux * r, 0.08, playerPos.z + uz * r)
     a.rotation.y = Math.atan2(ux, uz)
     p.position.set(t.x, 2.3 + Math.sin(time * 3) * 0.12, t.z)
@@ -81,7 +82,7 @@ export function GuideWorld() {
   return (
     <>
       <group ref={arrow} visible={false}>
-        <mesh geometry={arrowGeometry()} material={arrowMat} />
+        <mesh geometry={arrowGeometry()} material={arrowMat} scale={1.5} renderOrder={20} />
       </group>
       <group ref={pin} visible={false}>
         <mesh geometry={pinGeometry()} material={pinMat} renderOrder={20} />
@@ -110,28 +111,17 @@ export function GuideChip() {
     const id = setInterval(tick, 250)
     return () => clearInterval(id)
   }, [on])
-  if (!on || !info) {
-    return (
-      <div className="felt guide-chip off">
-        🧭 길 찾기 <kbd>G</kbd>
-      </div>
-    )
-  }
+  if (!on || !info) return null
   return (
     <div className="felt guide-chip">
       <span className="to">🧭 {info.label}</span>
       <b>{Math.round(info.dist)}m</b>
-      <span className="next">
-        {info.n > 0 ? (
-          <>
-            {info.i + 1}/{info.n} · <kbd>G</kbd> {info.i + 1 < info.n ? '다음' : '끄기'}
-          </>
-        ) : (
-          <>
-            <kbd>G</kbd> 끄기
-          </>
-        )}
-      </span>
+      <button className="guide-off" onClick={(e) => {
+        e.currentTarget.blur()
+        useGame.getState().stopGuide()
+      }}>
+        끄기 ✕
+      </button>
     </div>
   )
 }

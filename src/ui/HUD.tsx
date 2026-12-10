@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { formatClock, useGame, type Phase } from '../game/store'
 import { todayTasks } from '../game/guide'
 import { GuideChip } from './Guide'
-import { useGuideKey } from './useGuideKey'
 
 const OBJECTIVE: Record<Phase, string> = {
   morning: '📱 단톡방을 확인하자 (Tab)',
@@ -43,7 +42,6 @@ export function HUD() {
   const phase = useGame((s) => s.phase)
   const toast = useGame((s) => s.toast)
   const phoneRead = useGame((s) => s.phoneRead)
-  useGuideKey()
   const objective = OBJECTIVE[phase]
 
   return (
@@ -87,7 +85,7 @@ export function HUD() {
           <kbd>Tab</kbd> 폰
         </span>
         <span>
-          <kbd>G</kbd> 길 찾기
+          <kbd>I</kbd> 가방
         </span>
       </div>
     </div>

@@ -20,7 +20,7 @@ const CONTROLS: [string[], string][] = [
   [['Shift'], '달리기'],
   [['E'], '말 걸기 · 줍기'],
   [['Tab'], '단톡방 폰'],
-  [['G'], '길 찾기'],
+  [['I'], '가방'],
 ]
 
 export function Title() {
