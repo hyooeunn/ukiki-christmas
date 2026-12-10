@@ -72,13 +72,19 @@ function SnowmanSpot() {
             // 놓기 전 상태로 판단해야 해요 (g는 놓기 전 스냅숏) — 몸통이 없었으면 방금 놓은 게 몸통
             const wasBase = g.snowman.base === null
             g.placeBall()
-            return g.showToast(wasBase ? '⛄ 통통한 몸통 완성! 이번엔 머리를 굴리자' : '⛄ 눈사람 완성! 집에서 꾸밀 걸 찾아 와서 꾸며 주자')
+            if (wasBase) return g.showToast('⛄ 통통한 몸통 완성! 이번엔 머리를 굴리자')
+            // 다 쌓으면 몽숭이가 혼잣말 — 꾸밀 걸 찾으러 가자
+            g.sayMonkey(finds.length === 0 ? '눈사람 완성! 근데 좀 허전한데… 🤔 집에서 꾸밀 만한 거 찾아볼까?' : '눈사람 완성! 찾아 둔 걸로 꾸며 볼까? ✨')
+            return g.showToast(finds.length === 0 ? '🏠 냉장고·옷장·책상, 마당 나무 밑도 뒤져 보자!' : '⛄ 눈사람 앞에서 [E] 눌러서 꾸미기')
           }
           if (g.snowman.base === null || g.snowman.head === null) {
             g.startRolling()
             return g.showToast('⛄ 눈덩이를 밀고 마당을 돌아다니면 점점 커져! 다 키우면 여기로 와서 [E]')
           }
-          if (finds.length === 0) return g.showToast('⛄ 꾸밀 게 없어… 냉장고, 옷장, 책상, 마당 나무 밑을 뒤져 보자!')
+          if (finds.length === 0) {
+            g.sayMonkey('꾸밀 게 하나도 없네… 집에서 뭐 찾아볼까? 🔍')
+            return g.showToast('🏠 냉장고·옷장·책상, 마당 나무 밑도 뒤져 보자!')
+          }
           g.openSnowman()
         }}
       />

@@ -103,6 +103,9 @@ export type GameState = {
   interact: () => void
 
   showToast: (text: string) => void
+  /** 💭 몽숭이 혼잣말 (머리 위 말풍선) */
+  monkeyLine: { id: number; text: string } | null
+  sayMonkey: (text: string, ms?: number) => void
 
   openPhone: () => void
   closePhone: () => void
@@ -255,6 +258,14 @@ export const useGame = create<GameState>((set, get) => ({
     if (focusId) interactables[focusId]?.onInteract()
   },
 
+  monkeyLine: null,
+  sayMonkey: (text, ms = 4200) => {
+    const id = Date.now()
+    set({ monkeyLine: { id, text } })
+    setTimeout(() => {
+      if (get().monkeyLine?.id === id) set({ monkeyLine: null })
+    }, ms)
+  },
   showToast: (text) => {
     const id = Date.now()
     set({ toast: { id, text } })

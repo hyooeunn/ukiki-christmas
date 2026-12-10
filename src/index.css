@@ -2015,3 +2015,32 @@ kbd {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* 💭 몽숭이 혼잣말 */
+.monkey-say {
+  --c: #fffaf3;
+  --r: 18px;
+  width: max-content;
+  max-width: 300px;
+  padding: 10px 14px;
+  word-break: keep-all;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+  transform: translateY(-50%);
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.monkey-say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 3px;
+  background: #fffaf3;
+  transform: rotate(45deg);
+  z-index: -1;
+}

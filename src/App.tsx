@@ -7,6 +7,7 @@ import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
 import { useGame } from './game/store'
 import { Player } from './player/Player'
+import { MonkeySay } from './player/MonkeySay'
 import { HUD } from './ui/HUD'
 import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
@@ -98,6 +99,7 @@ function Game() {
           </Physics>
         </Suspense>
         <Snow />
+        {started && <MonkeySay />}
         <ShadowTrim />
         {/* 맞닿는 곳에 생기는 은은한 그늘 → 인형 디오라마 느낌 */}
         {ao && (
