@@ -17,6 +17,8 @@ import { TableCocoa } from './cocoa/TableCocoa'
 import { SnowmanGame } from './snowman/SnowmanGame'
 import { SnowmanYard } from './snowman/SnowmanYard'
 import { Title } from './ui/Title'
+import { Loading } from './ui/Loading'
+import { markWorldReady } from './ui/loadingState'
 import { GuideWorld } from './ui/Guide'
 import { PartyWorld } from './party/PartyWorld'
 import { PartyTrigger, PartyUI } from './party/PartyUI'
@@ -91,6 +93,7 @@ function Game() {
             <GuideWorld />
             <PartyWorld />
             <Player />
+            <WorldReady />
           </Physics>
         </Suspense>
         <Snow />
@@ -116,6 +119,15 @@ function Game() {
         </>
       )}
       <Title />
+      <Loading />
     </KeyboardControls>
   )
+}
+
+/** Suspense가 풀려서 맵이 실제로 놓이면 알려 줘요 */
+function WorldReady() {
+  useEffect(() => {
+    markWorldReady()
+  }, [])
+  return null
 }

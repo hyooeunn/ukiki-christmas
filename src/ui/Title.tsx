@@ -34,6 +34,8 @@ export function Title() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault()
+        // 아직 로딩 중이면 기다려요
+        if (document.querySelector('.loading:not(.leaving)')) return
         start()
       }
     }
