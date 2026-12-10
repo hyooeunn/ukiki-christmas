@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { GEOM_JOBS, type GeomArgs, type GeomKind } from './geomJobs'
 
@@ -36,6 +36,23 @@ function workers(): Slot[] {
   return pool
 }
 
+// ── 로딩 진행도 (몇 개 주문했고 몇 개 받았는지) ──
+let progress = { requested: 0, done: 0 }
+const listeners = new Set<() => void>()
+const bump = (d: Partial<typeof progress>) => {
+  progress = { requested: progress.requested + (d.requested ?? 0), done: progress.done + (d.done ?? 0) }
+  listeners.forEach((l) => l())
+}
+export function useGeometryProgress() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    () => progress,
+  )
+}
+
 const keyOf = (kind: GeomKind, args: unknown[]) => kind + JSON.stringify(args)
 
 function buildHere<K extends GeomKind>(kind: K, args: GeomArgs<K>) {
@@ -50,8 +67,10 @@ export function requestGeometry<K extends GeomKind>(kind: K, ...args: GeomArgs<K
   const p0 = pending.get(key)
   if (p0) return p0
   const slots = workers()
+  bump({ requested: 1 })
   const p = new Promise<BufferGeometry>((resolve) => {
     const finish = (geo: BufferGeometry) => {
+      bump({ done: 1 })
       geo.userData.geomArgs = args
       done.set(key, geo)
       pending.delete(key)
