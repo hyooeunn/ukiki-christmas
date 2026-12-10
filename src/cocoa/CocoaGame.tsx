@@ -45,7 +45,7 @@ const STEPS: { id: Stage; label: string; emoji: string }[] = [
 ]
 const CAM: Record<Stage, { pos: [number, number, number]; look: [number, number, number] }> = {
   heat: { pos: [0, 1.5, 1.75], look: [0, 0.35, 0] },
-  pour: { pos: [0, 1.7, 2.6], look: [0, 0.35, 0.55] },
+  pour: { pos: [-0.2, 1.85, 3.05], look: [-0.2, 0.4, 0.55] },
   powder: { pos: [0, 1.95, 2.25], look: [0, 0.2, 0.6] },
   marsh: { pos: [0, 1.9, 2.1], look: [0, 0.2, 0.6] },
 }
@@ -404,7 +404,9 @@ const JAR: [number, number, number] = [0, 0, 0.12]
 /** 따를 때 포트 위치 — 0.75rad 기울이면 주둥이 끝이 머그 위(SPOUT_Y)에 와요 */
 const POUR_SCALE = 0.6
 const POUR_TILT = 0.75
-const POUR_DX = 0.25 + POUR_SCALE * (KETTLE_SPOUT[0] * Math.cos(POUR_TILT) + KETTLE_SPOUT[1] * Math.sin(POUR_TILT))
+/** 물줄기는 윗부분이 0.25×폭만큼 옆으로 휘어 있어서, 그만큼 비켜서 기울이면 줄기 끝이 잔 한가운데 */
+const STREAM_W = 0.5
+const POUR_DX = 0.25 * STREAM_W + POUR_SCALE * (KETTLE_SPOUT[0] * Math.cos(POUR_TILT) + KETTLE_SPOUT[1] * Math.sin(POUR_TILT))
 const POUR_Y = SPOUT_Y - POUR_SCALE * (-KETTLE_SPOUT[0] * Math.sin(POUR_TILT) + KETTLE_SPOUT[1] * Math.cos(POUR_TILT))
 /** 물 위에 동동 뜬 코코아 가루 덩이 (x, z, 반지름) */
 const POWDER_LUMPS: [number, number, number][] = [
@@ -452,8 +454,13 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
     const time = state.clock.elapsedTime
     const i = current
     const pourOn = stage === 'pour' && i < MUG_COUNT && holdRef.current
+    // 포트가 잔 위에 와서 다 기울어졌을 때만 물이 나와요
+    const kp = pot.current
+    const mi = Math.min(i, MUG_COUNT - 1)
+    const targetX = MUG_X[mi] - POUR_DX
+    const flowing = !!kp && pourOn && Math.abs(kp.position.x - targetX) < 0.04 && Math.abs(kp.rotation.z + POUR_TILT) < 0.08
     if (stage === 'pour' && i < MUG_COUNT) {
-      if (pourOn) {
+      if (flowing) {
         fillRef.current = Math.min(1.15, fillRef.current + dt * 0.42)
         if (time - lastReport.current > 0.08) {
           lastReport.current = time
@@ -468,20 +475,24 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
       }
       wasHolding.current = pourOn
     }
-    if (pot.current) {
-      const x = MUG_X[Math.min(i, MUG_COUNT - 1)] - POUR_DX
-      pot.current.position.x += (x - pot.current.position.x) * 0.15
-      pot.current.visible = stage === 'pour'
+    if (kp) {
+      kp.position.x += (targetX - kp.position.x) * (1 - Math.exp(-9 * dt))
+      kp.visible = stage === 'pour'
       const tilt = pourOn ? POUR_TILT : 0.2
-      pot.current.rotation.z += (-tilt - pot.current.rotation.z) * 0.2
+      kp.rotation.z += (-tilt - kp.rotation.z) * (1 - Math.exp(-8 * dt))
     }
-    if (stream.current) {
-      stream.current.visible = pourOn
-      const mi = Math.min(i, MUG_COUNT - 1)
+    if (stream.current && kp) {
+      stream.current.visible = flowing
+      // 주둥이 끝(포트가 지금 기운 대로)에서 잔 물높이까지 쪼르르
+      const c = Math.cos(kp.rotation.z)
+      const sn = Math.sin(kp.rotation.z)
+      const lx = KETTLE_SPOUT[0] * POUR_SCALE
+      const ly = KETTLE_SPOUT[1] * POUR_SCALE
+      const tipX = kp.position.x + lx * c - ly * sn
+      const tipY = kp.position.y + lx * sn + ly * c
       const surf = MUG.bottom + (MUG.top - MUG.bottom) * Math.min(fills[mi] ?? 0, 1)
-      stream.current.position.x = MUG_X[mi]
-      const w = 0.5 + Math.sin(time * 30) * 0.05
-      stream.current.scale.set(w, SPOUT_Y - surf, w)
+      stream.current.position.set(tipX + 0.25 * STREAM_W, tipY, MUG_Z)
+      stream.current.scale.set(STREAM_W, Math.max(0.05, tipY - surf), STREAM_W + Math.sin(time * 30) * 0.05)
     }
     // 스푼: 가루 퍼 가기 애니메이션
     const sp = spoon.current
