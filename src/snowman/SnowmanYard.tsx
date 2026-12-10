@@ -69,8 +69,10 @@ function SnowmanSpot() {
           if (g.rolling !== null) {
             const need = g.snowman.base === null ? BASE_MIN : HEAD_MIN
             if (g.rolling < need) return g.showToast('⛄ 아직 작아! 마당을 조금 더 굴려 보자')
+            // 놓기 전 상태로 판단해야 해요 (g는 놓기 전 스냅숏) — 몸통이 없었으면 방금 놓은 게 몸통
+            const wasBase = g.snowman.base === null
             g.placeBall()
-            return g.showToast(g.snowman.head === null ? '⛄ 통통한 몸통 완성! 이번엔 머리를 굴리자' : '⛄ 눈사람 완성! 집에서 꾸밀 걸 찾아 와서 꾸며 주자')
+            return g.showToast(wasBase ? '⛄ 통통한 몸통 완성! 이번엔 머리를 굴리자' : '⛄ 눈사람 완성! 집에서 꾸밀 걸 찾아 와서 꾸며 주자')
           }
           if (g.snowman.base === null || g.snowman.head === null) {
             g.startRolling()
