@@ -9,12 +9,12 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three'
-import { getCharacterGeometry, getCharacterMaterial, makeEyes, type CharacterSpec } from '../../characters/chibi'
+import { getCharacterMaterial, makeEyes, type CharacterSpec } from '../../characters/chibi'
 import { sdEllipsoid, sdSphere, smin, smoothstep, type V3 } from '../../sdf/sdf'
 import { getFelt } from '../felt'
 import { buildGeometry, lazy, roundedBox } from '../geometry'
 import { Felt, SoftBox } from '../soft'
-import { giftGeometry } from '../giftShape'
+import { useGeometry } from '../../workers/geomClient'
 import { glowMaterial } from '../timeOfDay'
 
 /**
@@ -193,7 +193,8 @@ export function FloorLamp({ position, shade = '#f6d7a7' }: { position: P3; shade
 
 /** 리본 묶은 선물 상자 — 상자·리본·나비가 한 덩어리 */
 export function Gift({ position, size = 0.5, color = '#d65a4f', ribbon = '#f5d06b', rotation = 0 }: { position: P3; size?: number; color?: string; ribbon?: string; rotation?: number }) {
-  const geometry = useMemo(() => giftGeometry(color, ribbon), [color, ribbon])
+  const geometry = useGeometry('gift', [color, ribbon])
+  if (!geometry) return null
   return (
     <mesh geometry={geometry} material={giftMat} position={position} rotation-y={rotation} scale={size} castShadow receiveShadow />
   )
@@ -285,14 +286,17 @@ export function Books({ origin, count, axis = 'x', facing = 0 }: { origin: P3; c
 
 /** 캐릭터 모양 봉제 인형 (움직이지 않는 소품) */
 export function PlushToy({ spec, position, scale = 0.3, rotation = 0 }: { spec: CharacterSpec; position: P3; scale?: number; rotation?: number }) {
+  const geometry = useGeometry('char', [spec.id])
   const obj = useMemo(() => {
-    const mesh = new Mesh(getCharacterGeometry(spec), getCharacterMaterial(spec))
+    if (!geometry) return null
+    const mesh = new Mesh(geometry, getCharacterMaterial(spec))
     mesh.castShadow = true
     const eyes = makeEyes(spec)
     const head = spec.bones.find((b) => b.name === 'head')!.joint
     eyes.position.set(...(head as V3))
     mesh.add(eyes)
     return mesh
-  }, [spec])
+  }, [spec, geometry])
+  if (!obj) return null
   return <primitive object={obj} position={position} scale={scale} rotation-y={rotation} />
 }

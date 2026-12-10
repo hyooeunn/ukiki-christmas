@@ -2,7 +2,7 @@ import type { ThreeElements } from '@react-three/fiber'
 import { CylinderCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../game/store'
 import { TreeDecor, WorldTreeGlow } from '../tree/TreeDecor'
-import { plainPineGeometry, snowPineGeometry } from './pineShape'
+import { useGeometry } from '../workers/geomClient'
 import { Felt, SoftBox } from './soft'
 
 /**
@@ -12,24 +12,30 @@ import { Felt, SoftBox } from './soft'
 
 /** 마당에 서 있는 눈 쌓인 소나무 */
 export function Pine({ position }: { position: [number, number, number] }) {
+  const geometry = useGeometry('snowPine', [])
   return (
     <RigidBody type="fixed" colliders={false} position={position}>
       <CylinderCollider args={[1.5, 0.6]} position={[0, 1.5, 0]} />
-      <mesh geometry={snowPineGeometry()} castShadow receiveShadow>
-        <Felt color="#ffffff" vertexColors />
-      </mesh>
+      {geometry && (
+        <mesh geometry={geometry} castShadow receiveShadow>
+          <Felt color="#ffffff" vertexColors />
+        </mesh>
+      )}
     </RigidBody>
   )
 }
 
 /** 화분 + 트리 몸통 (거실과 꾸미기 화면이 똑같이 써요) */
 export function TreeBody({ pine }: { pine?: Omit<ThreeElements['mesh'], 'geometry'> }) {
+  const geometry = useGeometry('plainPine', [])
   return (
     <group>
       <SoftBox size={[1, 0.62, 1]} position={[0, 0.31, 0]} color="#c8664a" />
-      <mesh geometry={plainPineGeometry()} position={[0, 0.45, 0]} scale={0.95} castShadow receiveShadow {...pine}>
-        <Felt color="#ffffff" vertexColors />
-      </mesh>
+      {geometry && (
+        <mesh geometry={geometry} position={[0, 0.45, 0]} scale={0.95} castShadow receiveShadow {...pine}>
+          <Felt color="#ffffff" vertexColors />
+        </mesh>
+      )}
     </group>
   )
 }

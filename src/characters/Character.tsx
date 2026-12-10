@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Group, Skeleton, SkinnedMesh } from 'three'
-import { createBones, getCharacterGeometry, getCharacterMaterial, makeEyes, type CharacterSpec } from './chibi'
+import { useGeometry } from '../workers/geomClient'
+import { createBones, getCharacterMaterial, makeEyes, type CharacterSpec } from './chibi'
 
 export type MotionState = {
   /** 0 = 서 있음, 1 = 걷기, 1 이상 = 달리기 */
@@ -24,8 +25,11 @@ export function Character({ spec, motion, timeOffset = 0 }: Props) {
   const root = useRef<Group>(null)
   const phase = useRef(0)
 
+  // 메쉬는 일꾼이 뒤에서 빚어요 — 다 될 때까지는 안 보여요
+  const geometry = useGeometry('char', [spec.id])
   const rig = useMemo(() => {
-    const mesh = new SkinnedMesh(getCharacterGeometry(spec), getCharacterMaterial(spec))
+    if (!geometry) return null
+    const mesh = new SkinnedMesh(geometry, getCharacterMaterial(spec))
     mesh.castShadow = true
     mesh.receiveShadow = true
     mesh.frustumCulled = false
@@ -35,14 +39,15 @@ export function Character({ spec, motion, timeOffset = 0 }: Props) {
     mesh.bind(new Skeleton(list))
     bones.head.add(makeEyes(spec))
     return { mesh, bones, restBodyY: bones.body.position.y }
-  }, [spec])
-  const bonesRef = useRef(rig.bones)
+  }, [spec, geometry])
+  const bonesRef = useRef(rig?.bones ?? null)
   useEffect(() => {
-    bonesRef.current = rig.bones
+    bonesRef.current = rig?.bones ?? null
   }, [rig])
 
   useFrame((state, dt) => {
     const b = bonesRef.current
+    if (!b || !rig) return
     const speed = motion.current?.speed ?? 0
     const moving = Math.min(speed, 1)
     const idle = 1 - moving
@@ -85,7 +90,7 @@ export function Character({ spec, motion, timeOffset = 0 }: Props) {
 
   return (
     <group ref={root}>
-      <primitive object={rig.mesh} />
+      {rig && <primitive object={rig.mesh} />}
     </group>
   )
 }
