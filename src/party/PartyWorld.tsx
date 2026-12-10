@@ -7,6 +7,7 @@ import { FRIENDS as SPECS } from '../characters/friends'
 import { monsoongSpec } from '../characters/monsoong'
 import { FRIENDS } from '../game/friendsData'
 import { useGame } from '../game/store'
+import { Gift } from '../world/decor/kit'
 import { SoftBox } from '../world/soft'
 import { arrange, camera as photoCam, DOOR_IN, DOOR_OUT, partyCam, PHOTO_AREA, photoSpots, placePlayer, resetPhotoSpots, SPOTS, type ActorId } from './stage'
 
@@ -213,13 +214,7 @@ function Actor({
         <ringGeometry args={[0.42, 0.5, 40]} />
         <meshBasicMaterial color="#ffc94a" transparent opacity={0.85} depthWrite={false} />
       </mesh>
-      {gift && (
-        <group position={[0.38, 0, 0.35]}>
-          <SoftBox size={[0.34, 0.3, 0.34]} position={[0, 0.15, 0]} color={GIFT_COLORS[id]} />
-          <SoftBox size={[0.36, 0.06, 0.08]} position={[0, 0.31, 0]} color="#fffaf3" />
-          <SoftBox size={[0.08, 0.06, 0.36]} position={[0, 0.31, 0]} color="#fffaf3" />
-        </group>
-      )}
+      {gift && <Gift position={[0.4, 0, 0.36]} size={0.36} color={GIFT_COLORS[id]} ribbon="#fffaf3" rotation={0.3} />}
       {reacting && (
         <Html position={[0, 1.95, 0]} center zIndexRange={[20, 0]}>
           <div className={`emote ${reacting}`}>{reacting === 'happy' ? '💖' : '💧'}</div>

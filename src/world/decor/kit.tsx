@@ -14,6 +14,7 @@ import { sdEllipsoid, sdSphere, smin, smoothstep, type V3 } from '../../sdf/sdf'
 import { getFelt } from '../felt'
 import { buildGeometry, lazy, roundedBox } from '../geometry'
 import { Felt, SoftBox } from '../soft'
+import { giftGeometry } from '../giftShape'
 import { glowMaterial } from '../timeOfDay'
 
 /**
@@ -190,19 +191,14 @@ export function FloorLamp({ position, shade = '#f6d7a7' }: { position: P3; shade
   )
 }
 
-/** 리본 묶은 선물 상자 */
+/** 리본 묶은 선물 상자 — 상자·리본·나비가 한 덩어리 */
 export function Gift({ position, size = 0.5, color = '#d65a4f', ribbon = '#f5d06b', rotation = 0 }: { position: P3; size?: number; color?: string; ribbon?: string; rotation?: number }) {
-  const s = size
+  const geometry = useMemo(() => giftGeometry(color, ribbon), [color, ribbon])
   return (
-    <group position={position} rotation-y={rotation}>
-      <SoftBox size={[s, s * 0.8, s]} position={[0, s * 0.4, 0]} color={color} radius={s * 0.12} />
-      <SoftBox size={[s * 0.18, s * 0.82, s + 0.02]} position={[0, s * 0.4, 0]} color={ribbon} radius={0.02} />
-      <SoftBox size={[s + 0.02, s * 0.82, s * 0.18]} position={[0, s * 0.4, 0]} color={ribbon} radius={0.02} />
-      <Ball position={[-s * 0.12, s * 0.85, 0]} r={s * 0.14} color={ribbon} scale={[1, 0.7, 0.6]} />
-      <Ball position={[s * 0.12, s * 0.85, 0]} r={s * 0.14} color={ribbon} scale={[1, 0.7, 0.6]} />
-    </group>
+    <mesh geometry={geometry} material={giftMat} position={position} rotation-y={rotation} scale={size} castShadow receiveShadow />
   )
 }
+const giftMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.6 })
 
 /** 축 늘어진 전구 가랜드 — 밤에 반짝 */
 const GARLAND_COLORS = ['#ff7b6b', '#ffd36b', '#7fd0a0', '#7fb6ff', '#ffa3d1']
