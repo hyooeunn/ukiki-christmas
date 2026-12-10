@@ -122,6 +122,12 @@ export function Phone() {
                   {FRIENDS.map((f) => (
                     <Avatar key={f.id} id={f.id} />
                   ))}
+                  {/* 귀가 큰 몽숭이는 맨 뒤(맨 위에 겹치게) — 귀가 안 가려져요 */}
+                  <span className="avatar me" style={{ '--c': '#f3d2b3' } as CSSProperties}>
+                    <span className="face">
+                      <img src="/avatars/monsoong.png" alt="몽숭이" />
+                    </span>
+                  </span>
                 </span>
                 <span className="title">크리스마스 파티방</span>
                 <span className="count">5</span>

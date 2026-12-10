@@ -467,6 +467,11 @@ kbd {
   /* 초상화에서 얼굴(눈 높이 ≈ 58%)이 원 가운데 오도록 */
   transform: translate(-50%, -34%);
 }
+.avatar img[src*='monsoong'] {
+  /* 몽숭이는 양옆으로 큰 귀가 트레이드마크 — 귀까지 원 안에 다 들어오게 덜 확대해요 */
+  width: 104%;
+  transform: translate(-50%, -2%);
+}
 .avatar.ghost {
   visibility: hidden;
 }
