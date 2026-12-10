@@ -19,7 +19,7 @@ export const ENDING_INFO: Record<Ending, { title: string; sub: string }> = {
   chicken: { title: '치킨 크리스마스', sub: '준비는 엉망이었지만… 치킨은 맛있었다 🍗' },
 }
 
-type JudgeState = Pick<GameState, 'cake' | 'tree' | 'treeLit' | 'inventory' | 'snowman'>
+type JudgeState = Pick<GameState, 'cake' | 'tree' | 'treeLit' | 'inventory' | 'snowman' | 'cocoa'>
 
 /** 친구 한 명 반응 */
 export function judgeFriend(id: FriendId, g: JudgeState): { happy: boolean; text: string } {
@@ -41,11 +41,14 @@ export function judgeFriend(id: FriendId, g: JudgeState): { happy: boolean; text
     if (g.tree?.star) return { happy: true, text: '꼭대기에 별이 있다 삐약! ⭐ 이게 진짜 트리야!' }
     return { happy: false, text: '별… 별이 없잖아 삐약!! 별 없는 트리는 트리가 아니라구 😭' }
   }
-  const cocoa = g.inventory.includes('cocoa')
+  const cocoa = g.cocoa
   if (cocoa) {
-    const extra = g.inventory.includes('marshmallow') ? ' 마시멜로까지 동동!' : ''
-    return { happy: true, text: `따뜻한 코코아다… 꽁꽁 언 몸이 사르르 녹아 ☕${extra}` }
+    const extra = cocoa.marshmallows.some((n) => n > 0) ? ' 마시멜로까지 동동!' : ''
+    const water = cocoa.milk ? '' : ' (물로 탔구나… 그래도 좋아)'
+    const spilled = cocoa.spills > 0 ? ' 냄비가 좀 넘쳤다며? ㅋㅋ' : ''
+    return { happy: true, text: `따뜻한 코코아다… 꽁꽁 언 몸이 사르르 녹아 ☕${extra}${water}${spilled}` }
   }
+  if (g.inventory.includes('cocoa')) return { happy: false, text: '코코아 가루만 있네… 타 주면 안 돼? 🥶' }
   return { happy: false, text: '으으… 추워. 따뜻한 거 마실 건 없어? 🥶' }
 }
 

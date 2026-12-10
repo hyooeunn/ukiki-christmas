@@ -18,7 +18,7 @@ const FIND_SPOT: Record<SnowFind, string> = {
 
 type GuideState = Pick<
   GameState,
-  'interactables' | 'phase' | 'phoneRead' | 'shoppingDone' | 'cake' | 'tree' | 'rolling' | 'snowman' | 'snowFinds' | 'job'
+  'interactables' | 'phase' | 'phoneRead' | 'shoppingDone' | 'cake' | 'tree' | 'rolling' | 'snowman' | 'snowFinds' | 'job' | 'cocoa' | 'inventory'
 >
 
 export function guideTargets(g: GuideState, from: { x: number; z: number }): GuideTarget[] {
@@ -52,6 +52,7 @@ export function guideTargets(g: GuideState, from: { x: number; z: number }): Gui
   if (g.phase === 'shopping' || (!g.shoppingDone && g.phoneRead)) add('shelf-cake', '🛒 마트')
   if (g.phase === 'cake' && !g.cake) add('kitchen', '🍰 부엌')
   if (g.phase === 'decorate' && !g.tree) add('tree', '🎄 거실 트리')
+  if (!g.cocoa && g.inventory.includes('cocoa')) add('stove', '☕ 가스레인지 (코코아)')
   if (!g.job && g.phase !== 'morning') add('job', '☃️ 알바 게시판')
   if (g.snowman.base === null || g.snowman.head === null) add('snowman', '⛄ 눈사람 자리')
   missingFinds()

@@ -207,7 +207,7 @@ export function PartyTrigger() {
     () =>
       useGame.subscribe((g) => {
         if (g.party || !g.started || g.minutes < PARTY_TIME) return
-        if (g.cakeOpen || g.treeOpen || g.snowmanOpen || g.shopOpen || g.checkoutOpen) return
+        if (g.cakeOpen || g.treeOpen || g.snowmanOpen || g.cocoaOpen || g.shopOpen || g.checkoutOpen) return
         g.startParty()
       }),
     [],

@@ -12,6 +12,8 @@ import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
 import { SnowJob } from './job/SnowJob'
 import { TreeGame } from './tree/TreeGame'
+import { CocoaGame } from './cocoa/CocoaGame'
+import { TableCocoa } from './cocoa/TableCocoa'
 import { SnowmanGame } from './snowman/SnowmanGame'
 import { SnowmanYard } from './snowman/SnowmanYard'
 import { Title } from './ui/Title'
@@ -38,7 +40,7 @@ export default function App() {
 
 function Game() {
   // 케이크·트리 꾸미기 화면이 열려 있으면 큰 맵은 잠깐 멈춰요 (가볍게)
-  const paused = useGame((s) => s.cakeOpen || s.treeOpen || s.snowmanOpen)
+  const paused = useGame((s) => s.cakeOpen || s.treeOpen || s.snowmanOpen || s.cocoaOpen)
   const started = useGame((s) => s.started)
   const inParty = useGame((s) => s.party !== null)
   // 프레임이 버거우면 해상도 → 은은한 그늘(AO) 순서로 낮춰요
@@ -83,6 +85,7 @@ function Game() {
             <OutdoorDecor />
             <MartDecor />
             <TableCake />
+            <TableCocoa />
             <SnowJob />
             <SnowmanYard />
             <GuideWorld />
@@ -107,6 +110,7 @@ function Game() {
           <Shop />
           <CakeGame />
           <TreeGame />
+          <CocoaGame />
           <SnowmanGame />
           {!inParty && <Phone />}
         </>

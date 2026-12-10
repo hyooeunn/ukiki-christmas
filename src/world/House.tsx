@@ -118,6 +118,18 @@ export function House() {
       />
 
       {/* ── 부엌 ── */}
+      <Interactable
+        id="stove"
+        label="코코아 만들기"
+        position={[7.25, 0, 0.6]}
+        radius={1.05}
+        onInteract={() => {
+          const g = useGame.getState()
+          if (g.cocoa) return toast('☕ 코코아는 식탁 위에 있어! 김이 모락모락')
+          if (!g.inventory.includes('cocoa')) return toast('☕ 코코아 가루가 없어! 마트 음료 칸에서 사 오자')
+          g.openCocoa()
+        }}
+      />
       <Solid position={[8.2, 0, 3.4]} size={[1.2, 1, 4]} color="#f7f2ea" />
       <SoftBox size={[1.25, 0.08, 4.05]} position={[8.2, 1.04, 3.4]} color="#9fb7c9" />
       <Solid position={[8.2, 0, 0.6]} size={[1.2, 1.1, 1.3]} color="#5c6670" />
@@ -125,8 +137,8 @@ export function House() {
       <Interactable
         id="kitchen"
         label="케이크 만들기"
-        position={[7.2, 0, 2]}
-        radius={1.8}
+        position={[7.25, 0, 2.6]}
+        radius={1.2}
         onInteract={() => {
           const g = useGame.getState()
           if (g.cake) return toast('🍰 케이크는 식탁 위에 있어! 이제 트리를 꾸미자')

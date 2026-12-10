@@ -67,7 +67,8 @@ export function Phone() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Tab') {
         e.preventDefault()
-        if (useGame.getState().cakeOpen || useGame.getState().treeOpen || useGame.getState().snowmanOpen) return
+        const g0 = useGame.getState()
+        if (g0.cakeOpen || g0.treeOpen || g0.snowmanOpen || g0.cocoaOpen) return
         togglePhone()
         return
       }
