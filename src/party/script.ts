@@ -44,9 +44,8 @@ export function judgeFriend(id: FriendId, g: JudgeState): { happy: boolean; text
   const cocoa = g.cocoa
   if (cocoa) {
     const extra = cocoa.marshmallows.some((n) => n > 0) ? ' 마시멜로까지 동동!' : ''
-    const water = cocoa.milk ? '' : ' (물로 탔구나… 그래도 좋아)'
-    const spilled = cocoa.spills > 0 ? ' 냄비가 좀 넘쳤다며? ㅋㅋ' : ''
-    return { happy: true, text: `따뜻한 코코아다… 꽁꽁 언 몸이 사르르 녹아 ☕${extra}${water}${spilled}` }
+    const spilled = cocoa.spills > 0 ? ' 물이 끓어 넘쳤다며? ㅋㅋ' : ''
+    return { happy: true, text: `따뜻한 코코아다… 꽁꽁 언 몸이 사르르 녹아 ☕${extra}${spilled}` }
   }
   if (g.inventory.includes('cocoa')) return { happy: false, text: '코코아 가루만 있네… 타 주면 안 돼? 🥶' }
   return { happy: false, text: '으으… 추워. 따뜻한 거 마실 건 없어? 🥶' }

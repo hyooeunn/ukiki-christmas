@@ -1,8 +1,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Color, MeshBasicMaterial, MeshPhysicalMaterial, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three'
+import { MeshBasicMaterial, MeshPhysicalMaterial, Vector3, type Group, type Mesh } from 'three'
 import {
-  COCOA_SCOOPS,
   FILL_GOAL,
   HEAT_SECONDS,
   HEAT_ZONE,
@@ -10,6 +9,7 @@ import {
   MUG_COLORS,
   MUG_COUNT,
   pourScore,
+  STIR_TURNS,
   type CocoaResult,
 } from '../game/cocoa'
 import { useGame } from '../game/store'
@@ -17,43 +17,42 @@ import { getFelt } from '../world/felt'
 import { Felt } from '../world/soft'
 import {
   cocoaColor,
-  flameGeometry,
   jarGeometry,
   liquidGeometry,
   marshmallowGeometry,
   MUG,
   mugGeometry,
-  POT,
-  potGeometry,
+  KETTLE_BASE_TOP,
+  KETTLE_SPOUT,
+  kettleBaseGeometry,
+  kettleGeometry,
   puddleGeometry,
   spoonGeometry,
   steamGeometry,
-  stoveGeometry,
   streamGeometry,
 } from './cocoaShapes'
 
 /**
- * ☕ 코코아 만들기 — 데우기 → 섞기 → 따르기 → 마시멜로
+ * ☕ 코코아 만들기 — 물 끓이기 → 물 따르기 → 가루 타기(잔마다 한 스푼 + 젓기) → 마시멜로
  */
 
-type Stage = 'heat' | 'mix' | 'pour' | 'marsh'
+type Stage = 'heat' | 'pour' | 'powder' | 'marsh'
 const STEPS: { id: Stage; label: string; emoji: string }[] = [
-  { id: 'heat', label: '데우기', emoji: '🔥' },
-  { id: 'mix', label: '섞기', emoji: '🥄' },
-  { id: 'pour', label: '따르기', emoji: '☕' },
+  { id: 'heat', label: '물 끓이기', emoji: '🔥' },
+  { id: 'pour', label: '물 따르기', emoji: '🫖' },
+  { id: 'powder', label: '가루 타기', emoji: '🥄' },
   { id: 'marsh', label: '마시멜로', emoji: '🍡' },
 ]
 const CAM: Record<Stage, { pos: [number, number, number]; look: [number, number, number] }> = {
   heat: { pos: [0, 1.5, 1.75], look: [0, 0.35, 0] },
-  mix: { pos: [0.35, 1.9, 1.5], look: [0.35, 0.3, 0] },
   pour: { pos: [0, 1.7, 2.6], look: [0, 0.35, 0.55] },
+  powder: { pos: [0, 1.95, 2.25], look: [0, 0.2, 0.6] },
   marsh: { pos: [0, 1.9, 2.1], look: [0, 0.2, 0.6] },
 }
-const MIX_TURNS = 3
 /** 머그 자리 (따르기 · 마시멜로) */
 const MUG_X = [-1.0, -0.5, 0, 0.5, 1.0]
 const MUG_Z = 0.75
-/** 따르는 냄비 주둥이 높이 */
+/** 따르는 포트 주둥이 높이 */
 const SPOUT_Y = 0.64
 
 export function CocoaGame() {
@@ -74,20 +73,20 @@ function CocoaSession() {
   const [stage, setStage] = useState<Stage>('heat')
   const [heat, setHeat] = useState({ temp: 0, warm: 0 })
   const [spills, setSpills] = useState(0)
-  const [scoops, setScoops] = useState(0)
-  const [mix, setMix] = useState(0)
+  const [scoops, setScoops] = useState<number[]>(() => Array(MUG_COUNT).fill(0))
+  const [mixes, setMixes] = useState<number[]>(() => Array(MUG_COUNT).fill(0))
   const [fills, setFills] = useState<number[]>(() => Array(MUG_COUNT).fill(0))
   const [current, setCurrent] = useState(0)
   const [marsh, setMarsh] = useState<number[]>(() => Array(MUG_COUNT).fill(0))
   const holdRef = useRef(false)
 
   const heatDone = heat.warm >= HEAT_SECONDS
-  const mixDone = scoops >= COCOA_SCOOPS && mix >= 1
   const pourDone = current >= MUG_COUNT
-  const canNext = stage === 'heat' ? heatDone : stage === 'mix' ? mixDone : stage === 'pour' ? pourDone : true
+  const powderDone = scoops.every((n) => n > 0) && mixes.every((m) => m >= 1)
+  const canNext = stage === 'heat' ? heatDone : stage === 'pour' ? pourDone : stage === 'powder' ? powderDone : true
 
   const finish = () => {
-    const result: CocoaResult = { milk, spills, mugs: fills, marshmallows: marsh }
+    const result: CocoaResult = { milk, spills, mugs: fills, marshmallows: marsh, mix: mixes }
     finishCocoa(result)
     const avg = fills.reduce((a, f) => a + pourScore(f), 0) / MUG_COUNT
     setTimeout(() => showToast(avg > 0.7 ? '☕ 따끈한 코코아 다섯 잔 완성! 식탁에 올려 뒀어' : '☕ 코코아 완성! 양이 조금 들쭉날쭉하지만… 따뜻해'), 300)
@@ -140,7 +139,7 @@ function CocoaSession() {
   // 개발용: 테스트에서 단계 건너뛰기
   useEffect(() => {
     if (!import.meta.env.DEV) return
-    ;(window as unknown as { __cocoa?: unknown }).__cocoa = { setStage, setScoops, setMix, setHeat }
+    ;(window as unknown as { __cocoa?: unknown }).__cocoa = { setStage, setScoops, setMixes, setHeat, setFills, setCurrent }
   }, [])
 
   const stepIndex = steps.findIndex((s) => s.id === stage)
@@ -184,7 +183,7 @@ function CocoaSession() {
               milk={milk}
               holdRef={holdRef}
               scoops={scoops}
-              mix={mix}
+              mixes={mixes}
               fills={fills}
               current={current}
               marsh={marsh}
@@ -192,15 +191,15 @@ function CocoaSession() {
                 setHeat({ temp, warm })
                 if (spilled) setSpills((n) => n + 1)
               }}
-              onScoop={() => setScoops((n) => Math.min(COCOA_SCOOPS, n + 1))}
-              onStir={(d) => setMix((m) => Math.min(1, m + d / (Math.PI * 2 * MIX_TURNS)))}
+              onScoop={(k) => setScoops((l) => l.map((v, j) => (j === k ? 1 : v)))}
+              onStir={(k, d) => setMixes((l) => l.map((v, j) => (j === k ? Math.min(1, v + d / (Math.PI * 2 * STIR_TURNS)) : v)))}
               onPour={(i, f) => setFills((l) => l.map((v, j) => (j === i ? f : v)))}
               onPourEnd={() => setCurrent((c) => c + 1)}
               onMarsh={(i) => setMarsh((l) => l.map((v, j) => (j === i ? Math.min(MARSH_PER_MUG, v + 1) : v)))}
             />
           </Canvas>
-          {stage === 'heat' && heatDone && <div className="felt grade-bubble">따끈따끈 딱 좋아! ✨</div>}
-          {stage === 'mix' && mixDone && <div className="felt grade-bubble">진한 코코아 완성! 🍫</div>}
+          {stage === 'heat' && heatDone && <div className="felt grade-bubble">보글보글 물이 끓었다! ♨</div>}
+          {stage === 'powder' && powderDone && <div className="felt grade-bubble">가루가 사르르 다 녹았어! 🍫</div>}
           {stage === 'pour' && pourDone && <div className="felt grade-bubble">{avgPour > 0.7 ? '다섯 잔 딱 맞게! ☕' : '조금 들쭉날쭉… 그래도 따뜻해 ☕'}</div>}
         </div>
 
@@ -208,34 +207,29 @@ function CocoaSession() {
           {stage === 'heat' && (
             <>
               <p className="cake-tip">
-                <b>누르고 있으면</b> 불이 세져 (<kbd>Space</kbd>). 초록 구간에서 따뜻하게 유지! 너무 뜨거우면 끓어 넘쳐
+                물을 끓이자! <b>누르고 있으면</b> 포트가 데워져 (<kbd>Space</kbd>). 초록 구간에서 보글보글 유지, 너무 오래 끓이면 넘쳐
               </p>
               <HeatGauge temp={heat.temp} warm={heat.warm} />
               {spills > 0 && <span className="spill-badge">💦 {spills}번 넘침</span>}
             </>
           )}
-          {stage === 'mix' && (
-            <>
-              <p className="cake-tip">
-                {scoops < COCOA_SCOOPS ? (
-                  <>
-                    코코아 통을 <b>톡</b> 눌러 가루를 {COCOA_SCOOPS}스푼 넣어 줘 ({scoops}/{COCOA_SCOOPS})
-                  </>
-                ) : (
-                  <>
-                    냄비 안에서 <b>누른 채 빙글빙글</b> 저어 줘
-                  </>
-                )}
-              </p>
-              <Gauge value={scoops < COCOA_SCOOPS ? scoops / COCOA_SCOOPS : mix} label={scoops < COCOA_SCOOPS ? `${scoops}스푼` : `${Math.round(mix * 100)}%`} />
-            </>
-          )}
           {stage === 'pour' && (
             <>
               <p className="cake-tip">
-                <b>누르고 있으면</b> 쪼르르 (<kbd>Space</kbd>). 머그 안 하얀 선까지 따르고 떼! ({Math.min(current + 1, MUG_COUNT)}/{MUG_COUNT}잔)
+                끓인 물을 <b>누르고 있으면</b> 쪼르르 (<kbd>Space</kbd>). 머그 안 하얀 선까지 따르고 떼! ({Math.min(current + 1, MUG_COUNT)}/{MUG_COUNT}잔)
               </p>
               <Gauge value={(fills[Math.min(current, MUG_COUNT - 1)] ?? 0) / 1.1} goal={FILL_GOAL / 1.1} label={`${Math.round((fills[Math.min(current, MUG_COUNT - 1)] ?? 0) * 100)}%`} />
+            </>
+          )}
+          {stage === 'powder' && (
+            <>
+              <p className="cake-tip">
+                머그를 <b>톡</b> 눌러 코코아 가루 한 스푼 → 그 잔 위에서 <b>누른 채 빙글빙글</b> 저어 녹여 줘
+              </p>
+              <Gauge
+                value={mixes.reduce((a, m) => a + m, 0) / MUG_COUNT}
+                label={`${mixes.filter((m) => m >= 1).length}/${MUG_COUNT}잔`}
+              />
             </>
           )}
           {stage === 'marsh' && (
@@ -292,60 +286,45 @@ function CameraRig({ stage }: { stage: Stage }) {
 
 // ───────────────────────────────── 부엌 장면 (단계마다 소품이 바뀌어요)
 const potMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.5 })
-const liquidColor = new Color()
-const flameMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 })
-const powderMat = getFelt('#b98a66', { fuzz: 1 })
+const lampMat = new MeshBasicMaterial({ color: '#ffb347' })
+const powderMat = getFelt('#7d4c2e', { fuzz: 1.4 })
 const foamMat = getFelt('#fffaf2', { fuzz: 1 })
 const steamMat = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false })
-const STOVE_TOP = 0.2
+const KETTLE_SCALE = 1.25
 
 type KitchenProps = {
   stage: Stage
   milk: boolean
   holdRef: React.RefObject<boolean>
-  scoops: number
-  mix: number
+  scoops: number[]
+  mixes: number[]
   fills: number[]
   current: number
   marsh: number[]
   onHeat: (temp: number, warm: number, spilled: boolean) => void
-  onScoop: () => void
-  onStir: (d: number) => void
+  onScoop: (k: number) => void
+  onStir: (k: number, d: number) => void
   onPour: (i: number, fill: number) => void
   onPourEnd: () => void
   onMarsh: (i: number) => void
 }
 
 function Kitchen(p: KitchenProps) {
-  const pouring = p.stage === 'pour' || p.stage === 'marsh'
-  return (
-    <group>
-      {!pouring && <Stovetop {...p} />}
-      {pouring && <Mugs {...p} />}
-    </group>
-  )
+  return <group>{p.stage === 'heat' ? <Stovetop {...p} /> : <Mugs {...p} />}</group>
 }
 
-/** 가스레인지 + 냄비 (데우기 · 섞기) */
-function Stovetop({ stage, milk, holdRef, scoops, mix, onHeat, onScoop, onStir }: KitchenProps) {
-  const flames = useRef<Group>(null)
+/** 전기 포트에 물 끓이기 */
+function Stovetop({ stage, holdRef, onHeat }: KitchenProps) {
+  const kettle = useRef<Group>(null)
+  const lamp = useRef<Mesh>(null)
   const foam = useRef<Mesh>(null)
-  const liquid = useRef<Mesh>(null)
-  const bubbles = useRef<Group>(null)
-  const spoon = useRef<Group>(null)
-  const scoopT = useRef(1)
+  const puddle = useRef<Mesh>(null)
+  const steam = useRef<Group>(null)
   const temp = useRef(0)
   const warm = useRef(0)
   const foamT = useRef(0)
+  const puddleT = useRef(0)
   const lastReport = useRef(0)
-  const lastA = useRef<number | null>(null)
-  const spin = useRef(0)
-  const downRef = useRef(false)
-  useEffect(() => {
-    const up = () => (downRef.current = false)
-    window.addEventListener('pointerup', up)
-    return () => window.removeEventListener('pointerup', up)
-  }, [])
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -356,165 +335,117 @@ function Stovetop({ stage, milk, holdRef, scoops, mix, onHeat, onScoop, onStir }
       temp.current = Math.max(0, Math.min(1.02, temp.current + (hold ? 0.26 : -0.11) * dt))
       if (temp.current >= HEAT_ZONE.lo && temp.current <= HEAT_ZONE.hi) warm.current += dt
       if (temp.current >= 1) {
-        // 부글부글 넘침!
+        // 부글부글 주둥이로 넘침!
         spilled = true
         foamT.current = 1
-        temp.current = 0.7
+        puddleT.current = 1
+        temp.current = 0.72
       }
       if (spilled || time - lastReport.current > 0.1) {
         lastReport.current = time
         onHeat(temp.current, warm.current, spilled)
       }
     }
-    // 불꽃: 누르는 만큼 커져요
-    if (flames.current) {
-      const f = stage === 'heat' ? (holdRef.current ? 1 : 0.35) : 0.2
-      flames.current.children.forEach((c, i) => {
-        const s = f * (0.8 + 0.25 * Math.sin(time * 14 + i * 1.7))
-        c.scale.set(0.16 * (0.6 + 0.4 * s), 0.2 * s + 0.01, 0.16 * (0.6 + 0.4 * s))
+    const boil = Math.max(0, (temp.current - 0.45) / 0.55)
+    // 스위치 불빛: 누르는 동안 주황
+    if (lamp.current) lampMat.color.set(holdRef.current ? '#ff9a3c' : '#e8ddd0')
+    // 끓을수록 포트가 달달달
+    if (kettle.current) {
+      kettle.current.rotation.z = Math.sin(time * 40) * 0.012 * boil
+      kettle.current.position.x = Math.sin(time * 33) * 0.004 * boil
+    }
+    // 주둥이에서 모락모락 김
+    if (steam.current) {
+      steam.current.children.forEach((c, i) => {
+        const ph = (time * 0.6 + i / 6) % 1
+        c.position.set(ph * 0.12, ph * 0.5, Math.sin(i * 2.1 + time) * 0.03)
+        c.scale.setScalar((0.05 + ph * 0.05) * Math.sin(ph * Math.PI) * boil + 0.0001)
       })
     }
-    // 넘친 거품
-    foamT.current = Math.max(0, foamT.current - dt * 0.5)
+    foamT.current = Math.max(0, foamT.current - dt * 0.6)
+    puddleT.current = Math.max(0, puddleT.current - dt * 0.15)
     if (foam.current) {
       foam.current.visible = foamT.current > 0.01
-      const k = foamT.current
-      foam.current.scale.set(0.55 + k * 0.15, 0.12 * k + 0.01, 0.55 + k * 0.15)
+      foam.current.scale.setScalar(0.09 * foamT.current + 0.01)
     }
-    // 끓는 기포
-    if (bubbles.current) {
-      const boil = stage === 'heat' ? Math.max(0, (temp.current - 0.45) / 0.55) : 0.3
-      bubbles.current.children.forEach((c, i) => {
-        const ph = (time * (1.2 + i * 0.13) + i * 0.37) % 1
-        c.visible = boil > 0.05
-        c.position.y = 0.002 + Math.sin(ph * Math.PI) * 0.01
-        c.scale.setScalar(0.02 * boil * Math.sin(ph * Math.PI) + 0.001)
-      })
-    }
-    // 우유 색: 가루를 넣을수록 갈색 소용돌이, 저을수록 고르게
-    if (liquid.current) {
-      cocoaColor(Math.min(1, scoops / COCOA_SCOOPS) * (0.55 + 0.45 * mix), milk, liquidColor)
-      ;(liquid.current.material as MeshStandardMaterial).color.copy(liquidColor)
-      liquid.current.rotation.y += (spin.current * 0.5 - liquid.current.rotation.y) * 0.2
-    }
-    // 스푼: 가루 퍼 오기 애니메이션 → 아니면 마우스 따라
-    if (spoon.current) {
-      scoopT.current = Math.min(1, scoopT.current + dt * 1.8)
-      if (scoopT.current < 1) {
-        const t = scoopT.current
-        const from = [0.95, 0.6, 0.1]
-        const to = [0, 0.75, 0]
-        spoon.current.position.set(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + Math.sin(t * Math.PI) * 0.3, from[2] + (to[2] - from[2]) * t)
-        spoon.current.rotation.z = t > 0.8 ? (t - 0.8) * 6 : 0
-      }
+    if (puddle.current) {
+      puddle.current.visible = puddleT.current > 0.01
+      puddle.current.scale.setScalar(1.6 * Math.min(1, puddleT.current * 2))
     }
   })
 
-  const stir = (e: ThreeEvent<PointerEvent>) => {
-    if (stage !== 'mix' || scoops < COCOA_SCOOPS) return
-    const q = e.point
-    const r = Math.hypot(q.x, q.z)
-    const k = r > 0.34 ? 0.34 / r : 1
-    if (spoon.current && scoopT.current >= 1) {
-      spoon.current.position.set(q.x * k, 0.5, q.z * k)
-      spoon.current.rotation.z = 0
-    }
-    if (!downRef.current || r < 0.05) {
-      lastA.current = null
-      return
-    }
-    const a = Math.atan2(q.z, q.x)
-    if (lastA.current !== null) {
-      const d = Math.atan2(Math.sin(a - lastA.current), Math.cos(a - lastA.current))
-      if (Math.abs(d) < 1) {
-        onStir(Math.abs(d))
-        spin.current += d
-      }
-    }
-    lastA.current = a
-  }
-
-  const level = POT.bottom + 0.22
+  const tip: [number, number, number] = [KETTLE_SPOUT[0] * KETTLE_SCALE, KETTLE_BASE_TOP + KETTLE_SPOUT[1] * KETTLE_SCALE, 0]
   return (
     <group>
-      <mesh geometry={stoveGeometry()} material={potMat} receiveShadow />
-      <group ref={flames} position={[0, STOVE_TOP, 0]}>
-        {Array.from({ length: 14 }, (_, i) => {
-          const a = (i / 14) * Math.PI * 2
-          return (
-            <mesh key={i} geometry={flameGeometry()} position={[Math.cos(a) * 0.47, 0, Math.sin(a) * 0.47]} material={flameMat} />
-          )
-        })}
-      </group>
-      <group position={[0, STOVE_TOP + 0.02, 0]}>
-        <mesh geometry={potGeometry()} material={potMat} castShadow receiveShadow />
-        <mesh
-          ref={liquid}
-          geometry={liquidGeometry()}
-          position-y={POT.bottom}
-          scale={[POT.r, level - POT.bottom, POT.r]}
-          onPointerMove={stir}
-          onPointerDown={(e) => {
-            downRef.current = true
-            stir(e)
-          }}
-        >
-          <meshPhysicalMaterial color="#fbf6ec" roughness={0.3} clearcoat={0.5} clearcoatRoughness={0.3} />
+      <group scale={KETTLE_SCALE}>
+        <mesh geometry={kettleBaseGeometry()} material={potMat} receiveShadow castShadow />
+        <mesh ref={lamp} material={lampMat} position={[0, 0.09, 0.37]}>
+          <sphereGeometry args={[0.018, 12, 8]} />
         </mesh>
-        {/* 가루 덩어리 (저을수록 녹아요) */}
-        {Array.from({ length: scoops }, (_, i) => (
-          <mesh key={i} material={powderMat} position={[Math.cos(i * 2.1) * 0.15, level + 0.004, Math.sin(i * 2.1) * 0.15]} scale={[0.1 * (1 - mix), 0.045 * (1 - mix) + 0.001, 0.1 * (1 - mix)]}>
-            <sphereGeometry args={[1, 16, 12]} />
-          </mesh>
+      </group>
+      <group ref={kettle} position-y={KETTLE_BASE_TOP} scale={KETTLE_SCALE} rotation-y={-0.35}>
+        <mesh geometry={kettleGeometry()} material={potMat} castShadow receiveShadow />
+      </group>
+      <group ref={steam} position={tip}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <mesh key={i} geometry={steamGeometry()} material={steamMat} />
         ))}
-        <group ref={bubbles} position-y={level}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <mesh key={i} position={[Math.cos(i * 2.4) * (0.08 + (i % 3) * 0.1), 0, Math.sin(i * 2.4) * (0.08 + (i % 3) * 0.1)]} material={foamMat}>
-              <sphereGeometry args={[1, 10, 8]} />
-            </mesh>
-          ))}
-        </group>
-        <mesh ref={foam} position-y={POT.top} material={foamMat} visible={false}>
-          <sphereGeometry args={[1, 24, 12]} />
-        </mesh>
       </group>
-      {stage === 'mix' && (
-        <>
-          <mesh
-            geometry={jarGeometry()}
-            material={potMat}
-            position={[0.95, 0, 0.1]}
-            castShadow
-            onPointerDown={(e) => {
-              e.stopPropagation()
-              if (scoops >= COCOA_SCOOPS || scoopT.current < 1) return
-              scoopT.current = 0
-              setTimeout(onScoop, 450)
-            }}
-            onPointerOver={() => (document.body.style.cursor = 'pointer')}
-            onPointerOut={() => (document.body.style.cursor = '')}
-          />
-          <group ref={spoon} position={[0.95, 0.6, 0.1]}>
-            <mesh geometry={spoonGeometry()} material={potMat} castShadow />
-          </group>
-        </>
-      )}
+      <mesh ref={foam} position={tip} material={foamMat} visible={false}>
+        <sphereGeometry args={[1, 20, 12]} />
+      </mesh>
+      <mesh ref={puddle} geometry={puddleGeometry()} material={waterMat} position={[tip[0] + 0.1, 0.002, 0.1]} visible={false} />
     </group>
   )
 }
 
-/** 머그 다섯 잔 (따르기 · 마시멜로) */
-function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, onMarsh }: KitchenProps) {
+const waterMat = new MeshPhysicalMaterial({ color: '#cfe6f2', roughness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.2, transparent: true, opacity: 0.85 })
+const JAR: [number, number, number] = [0, 0, 0.12]
+/** 따를 때 포트 위치 — 0.75rad 기울이면 주둥이 끝이 머그 위(SPOUT_Y)에 와요 */
+const POUR_SCALE = 0.6
+const POUR_TILT = 0.75
+const POUR_DX = 0.25 + POUR_SCALE * (KETTLE_SPOUT[0] * Math.cos(POUR_TILT) + KETTLE_SPOUT[1] * Math.sin(POUR_TILT))
+const POUR_Y = SPOUT_Y - POUR_SCALE * (-KETTLE_SPOUT[0] * Math.sin(POUR_TILT) + KETTLE_SPOUT[1] * Math.cos(POUR_TILT))
+/** 물 위에 동동 뜬 코코아 가루 덩이 (x, z, 반지름) */
+const POWDER_LUMPS: [number, number, number][] = [
+  [0, 0, 0.05],
+  [0.035, 0.02, 0.032],
+  [-0.03, 0.028, 0.028],
+  [0.01, -0.038, 0.026],
+]
+
+/** 머그 다섯 잔 (물 따르기 · 가루 타기 · 마시멜로) */
+function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPour, onPourEnd, onScoop, onStir, onMarsh }: KitchenProps) {
   const pot = useRef<Group>(null)
   const stream = useRef<Mesh>(null)
+  const spoon = useRef<Group>(null)
   const fillRef = useRef(0)
   const wasHolding = useRef(false)
   const lastReport = useRef(0)
   const steam = useRef<Group>(null)
-  const drinkMat = useMemo(
-    () => new MeshPhysicalMaterial({ color: cocoaColor(1, milk, new Color()), roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
-    [milk],
+  const scoopAnim = useRef<{ k: number; t: number } | null>(null)
+  const stirring = useRef<{ k: number; a: number | null } | null>(null)
+  const downRef = useRef(false)
+  useEffect(() => {
+    const up = () => {
+      downRef.current = false
+      stirring.current = null
+    }
+    window.addEventListener('pointerup', up)
+    return () => window.removeEventListener('pointerup', up)
+  }, [])
+  // 잔마다 물 → 코코아 색 (가루를 넣고 저을수록 진해져요)
+  const drinkMats = useMemo(
+    () => MUG_X.map(() => new MeshPhysicalMaterial({ color: '#cfe6f2', roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.25 })),
+    [],
   )
+  useEffect(() => {
+    drinkMats.forEach((m, k) => {
+      const t = scoops[k] > 0 ? 0.35 + 0.65 * mixes[k] : 0
+      cocoaColor(t, milk && t > 0, m.color)
+      if (t === 0) m.color.set('#cfe6f2')
+    })
+  }, [drinkMats, scoops, mixes, milk])
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -537,12 +468,11 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
       }
       wasHolding.current = pourOn
     }
-    // 냄비가 지금 잔 위로 와서 기울어요
     if (pot.current) {
-      const x = MUG_X[Math.min(i, MUG_COUNT - 1)] - 0.32
+      const x = MUG_X[Math.min(i, MUG_COUNT - 1)] - POUR_DX
       pot.current.position.x += (x - pot.current.position.x) * 0.15
       pot.current.visible = stage === 'pour'
-      const tilt = pourOn ? 0.75 : 0.25
+      const tilt = pourOn ? POUR_TILT : 0.2
       pot.current.rotation.z += (-tilt - pot.current.rotation.z) * 0.2
     }
     if (stream.current) {
@@ -553,6 +483,19 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
       const w = 0.5 + Math.sin(time * 30) * 0.05
       stream.current.scale.set(w, SPOUT_Y - surf, w)
     }
+    // 스푼: 가루 퍼 가기 애니메이션
+    const sp = spoon.current
+    if (sp && scoopAnim.current) {
+      const a = scoopAnim.current
+      a.t = Math.min(1, a.t + dt * 1.8)
+      const tx = MUG_X[a.k]
+      sp.position.set(JAR[0] + (tx - JAR[0]) * a.t, 0.55 + Math.sin(a.t * Math.PI) * 0.35, JAR[2] + (MUG_Z - JAR[2]) * a.t)
+      sp.rotation.z = a.t > 0.8 ? (a.t - 0.8) * 6 : 0
+      if (a.t >= 1) {
+        onScoop(a.k)
+        scoopAnim.current = null
+      }
+    }
     if (steam.current) {
       steam.current.children.forEach((c, k) => {
         const ph = (time * 0.35 + k * 0.21) % 1
@@ -562,11 +505,48 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
     }
   })
 
+  /** 가루 타기: 잔을 톡 → 한 스푼, 그 잔 위에서 빙글빙글 → 녹이기 */
+  const onMugDown = (k: number, e: ThreeEvent<PointerEvent>) => {
+    if (stage === 'marsh') {
+      e.stopPropagation()
+      return onMarsh(k)
+    }
+    if (stage !== 'powder') return
+    e.stopPropagation()
+    if (scoops[k] === 0) {
+      if (!scoopAnim.current) scoopAnim.current = { k, t: 0 }
+      return
+    }
+    downRef.current = true
+    stirring.current = { k, a: null }
+  }
+  const onMugMove = (k: number, e: ThreeEvent<PointerEvent>) => {
+    if (stage !== 'powder') return
+    const cx = MUG_X[k]
+    const dx = e.point.x - cx
+    const dz = e.point.z - MUG_Z
+    const r = Math.hypot(dx, dz)
+    if (spoon.current && !scoopAnim.current && scoops[k] > 0) {
+      const kk = r > MUG.r * 0.7 ? (MUG.r * 0.7) / r : 1
+      spoon.current.position.set(cx + dx * kk, 0.22, MUG_Z + dz * kk)
+      spoon.current.rotation.z = 0
+    }
+    const st = stirring.current
+    if (!downRef.current || !st || st.k !== k || scoops[k] === 0) return
+    const a = Math.atan2(dz, dx)
+    if (st.a !== null) {
+      const d = Math.atan2(Math.sin(a - st.a), Math.cos(a - st.a))
+      if (Math.abs(d) < 1.2) onStir(k, Math.abs(d))
+    }
+    st.a = a
+  }
+
   return (
     <group>
       {MUG_X.map((x, k) => {
-        const f = Math.min(fills[k], 1.05)
+        const f = Math.min(fills[k], 1)
         const surfaceY = MUG.bottom + (MUG.top - MUG.bottom) * f
+        const powder = scoops[k] > 0 ? 1 - mixes[k] : 0
         return (
           <group key={k} position={[x, 0, MUG_Z]}>
             <mesh
@@ -575,12 +555,9 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
               castShadow
               receiveShadow
               rotation-y={-0.5}
-              onPointerDown={(e) => {
-                if (stage !== 'marsh') return
-                e.stopPropagation()
-                onMarsh(k)
-              }}
-              onPointerOver={() => stage === 'marsh' && (document.body.style.cursor = 'pointer')}
+              onPointerDown={(e) => onMugDown(k, e)}
+              onPointerMove={(e) => onMugMove(k, e)}
+              onPointerOver={() => (stage === 'marsh' || stage === 'powder') && (document.body.style.cursor = 'pointer')}
               onPointerOut={() => (document.body.style.cursor = '')}
             />
             {/* 안쪽 선 (딱 좋은 높이) */}
@@ -590,9 +567,27 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
                 <meshBasicMaterial color="#fffaf3" />
               </mesh>
             )}
-            {f > 0.01 && <mesh geometry={liquidGeometry()} material={drinkMat} position-y={MUG.bottom} scale={[MUG.r, surfaceY - MUG.bottom, MUG.r]} />}
-            {/* 넘친 자국 */}
-            {fills[k] > 1.0 && <mesh geometry={puddleGeometry()} material={drinkMat} position={[0.04, 0, 0.06]} />}
+            {f > 0.01 && (
+              <mesh
+                geometry={liquidGeometry()}
+                material={drinkMats[k]}
+                position-y={MUG.bottom}
+                scale={[MUG.r, surfaceY - MUG.bottom, MUG.r]}
+                onPointerDown={(e) => onMugDown(k, e)}
+                onPointerMove={(e) => onMugMove(k, e)}
+              />
+            )}
+            {/* 아직 안 녹은 코코아 가루 — 저을수록 스르르 */}
+            {powder > 0.01 && (
+              <group position-y={surfaceY} scale={[powder * 0.85 + 0.15, powder * 0.85 + 0.15, powder * 0.85 + 0.15]}>
+                {POWDER_LUMPS.map(([x, z, r], m) => (
+                  <mesh key={m} material={powderMat} position={[x, r * 0.25, z]} scale={[r, r * 0.55, r]}>
+                    <sphereGeometry args={[1, 14, 10]} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+            {fills[k] > 1.0 && <mesh geometry={puddleGeometry()} material={drinkMats[k]} position={[0.04, 0, 0.06]} />}
             {Array.from({ length: marsh[k] }, (_, m) => (
               <mesh
                 key={m}
@@ -611,13 +606,19 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
           <mesh key={k} geometry={steamGeometry()} material={steamMat} position={[x, 0.5, MUG_Z]} />
         ))}
       </group>
-      {/* 따르는 냄비 + 쪼르르 줄기 */}
-      <group ref={pot} position={[MUG_X[0] - 0.32, 0.72, MUG_Z]}>
-        <group position={[0.3, 0, 0]} scale={0.5}>
-          <mesh geometry={potGeometry()} material={potMat} castShadow position={[-0.55, -0.25, 0]} />
-        </group>
+      {stage === 'powder' && (
+        <>
+          <mesh geometry={jarGeometry()} material={potMat} position={JAR} scale={0.8} castShadow />
+          <group ref={spoon} position={[JAR[0] + 0.2, 0.45, JAR[2]]}>
+            <mesh geometry={spoonGeometry()} material={potMat} castShadow />
+          </group>
+        </>
+      )}
+      {/* 끓인 물 포트 + 쪼르르 줄기 */}
+      <group ref={pot} position={[MUG_X[0] - POUR_DX, POUR_Y, MUG_Z]}>
+        <mesh geometry={kettleGeometry()} material={potMat} castShadow scale={POUR_SCALE} />
       </group>
-      <mesh ref={stream} geometry={streamGeometry()} material={drinkMat} position={[MUG_X[0], SPOUT_Y, MUG_Z]} rotation-y={Math.PI} visible={false} />
+      <mesh ref={stream} geometry={streamGeometry()} material={waterMat} position={[MUG_X[0], SPOUT_Y, MUG_Z]} rotation-y={Math.PI} visible={false} />
     </group>
   )
 }

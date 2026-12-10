@@ -2,7 +2,7 @@ import { Color, type BufferGeometry } from 'three'
 import { sdEllipsoid, sdRoundBox, sdRoundCone, sdRoundCylinder, sdSphere, sdTorusXY, smax, smin, smoothstep } from '../sdf/sdf'
 import { buildGeometry, lazy } from '../world/geometry'
 
-/** ☕ 코코아 만들기 소품 — 냄비·가스레인지·머그·코코아 통·스푼·마시멜로, 전부 한 덩어리로 빚었어요 */
+/** ☕ 코코아 만들기 소품 — 전기 포트·받침·머그·코코아 통·스푼·마시멜로, 전부 한 덩어리로 빚었어요 */
 
 const tmp = new Color()
 const ink = (out: Color, hex: string, d: number, edge = 0.01) => {
@@ -11,54 +11,52 @@ const ink = (out: Color, hex: string, d: number, edge = 0.01) => {
   return out
 }
 
-/** 냄비 안쪽 반지름 · 깊이 (바닥 y=0.08, 위 y=0.5) */
-export const POT = { r: 0.42, bottom: 0.08, top: 0.5 }
+/** 전기 포트 주둥이 끝 (로컬 좌표, 주둥이는 +x · 손잡이는 −x) */
+export const KETTLE_SPOUT: [number, number] = [0.44, 0.6]
 
-/** 손잡이 달린 말랑한 냄비 */
-export const potGeometry = lazy(() =>
+/** 🫖 말랑한 전기 포트 — 몸통·뚜껑·꼭지·주둥이·손잡이를 한 덩어리로 */
+export const kettleGeometry = lazy(() =>
   buildGeometry(
     (x, y, z) => {
-      const outer = sdRoundCylinder(x, y, z, [0, 0.27, 0], 0.48, 0.24, 0.07)
-      const inner = sdRoundCylinder(x, y, z, [0, 0.36, 0], POT.r, 0.3, 0.06)
-      let d = smax(outer, -inner, 0.03)
-      // 테두리 도톰하게
-      d = smin(d, smax(sdTorusXY(x, z, y, [0, 0, 0.5], 0.46, 0.035), -inner, 0.01), 0.03)
-      // 양쪽 손잡이
-      d = smin(d, sdRoundCone(x, y, z, [0.45, 0.42, 0], [0.72, 0.44, 0], 0.05, 0.045), 0.05)
-      d = smin(d, sdRoundCone(x, y, z, [-0.45, 0.42, 0], [-0.72, 0.44, 0], 0.05, 0.045), 0.05)
+      // 아래가 통통하고 위로 갈수록 좁아지는 몸통
+      let d = smax(sdRoundCone(x, y, z, [0, 0.2, 0], [0, 0.5, 0], 0.27, 0.2), 0.02 - y, 0.04)
+      // 둥근 뚜껑 + 꼭지
+      d = smin(d, sdEllipsoid(x, y, z, [0, 0.6, 0], [0.19, 0.08, 0.19]), 0.04)
+      d = smin(d, sdSphere(x, y, z, [0, 0.7, 0], 0.045), 0.03)
+      // 주둥이 — 몸통에서 스르르 뻗어 나와요
+      d = smin(d, sdRoundCone(x, y, z, [0.18, 0.32, 0], [KETTLE_SPOUT[0] - 0.02, KETTLE_SPOUT[1] - 0.02, 0], 0.08, 0.035), 0.06)
+      // 손잡이 — 위아래로 몸통에 녹아 붙는 고리
+      const handle = smax(sdTorusXY(x, y, z, [-0.27, 0.38, 0], 0.15, 0.04), x + 0.22, 0.02)
+      d = smin(d, handle, 0.05)
       return d
     },
-    { min: [-0.8, -0.02, -0.56], max: [0.8, 0.56, 0.56] },
-    0.016,
+    { min: [-0.52, -0.02, -0.32], max: [0.5, 0.78, 0.32] },
+    0.011,
     (x, y, z, _nx, _ny, _nz, out) => {
-      if (Math.abs(x) > 0.55) return out.set('#a8724c')
-      out.set('#e8a3a0')
-      // 하얀 하트 땡땡이 한 줄
+      out.set('#9fd3c0')
+      // 손잡이 · 뚜껑 꼭지는 크림색
+      if (x < -0.3) return out.set('#fff3dd')
+      ink(out, '#fff3dd', Math.hypot(x, y - 0.7, z) - 0.055, 0.012)
+      // 뚜껑 이음선
+      if (Math.abs(y - 0.55) < 0.008 && x < 0.2) out.set('#7fbca6')
+      // 하얀 땡땡이
       const a = Math.atan2(z, x)
-      const d = Math.hypot(((a * 0.48 + 10) % 0.2) - 0.1, y - 0.28) - 0.035
-      if (Math.hypot(x, z) > 0.46) ink(out, '#fffaf2', d)
-      return out.lerp(tmp.set('#d98e8a'), (1 - smoothstep(0.02, 0.12, y)) * 0.6)
+      const dd = Math.hypot(((a * 0.3 + 10) % 0.12) - 0.06, ((y + 10) % 0.13) - 0.065) - 0.022
+      if (x < 0.22 && y > 0.06 && y < 0.5) ink(out, '#fffaf2', dd, 0.008)
+      // 바닥은 살짝 진하게
+      return out.lerp(tmp.set('#7fbca6'), (1 - smoothstep(0.02, 0.1, y)) * 0.6)
     },
   ),
 )
 
-/** 가스레인지 (위 y=0.18) + 둥근 화구 */
-export const stoveGeometry = lazy(() =>
+/** 포트 받침 (위 y=0.07) — 앞쪽에 작은 스위치 */
+export const KETTLE_BASE_TOP = 0.07
+export const kettleBaseGeometry = lazy(() =>
   buildGeometry(
-    (x, y, z) => {
-      const body = sdRoundBox(x, y, z, [0, 0.09, 0], [0.75, 0.09, 0.6], 0.06)
-      const ring = smax(sdRoundCylinder(x, y, z, [0, 0.2, 0], 0.36, 0.02, 0.015), -sdRoundCylinder(x, y, z, [0, 0.2, 0], 0.22, 0.05, 0.01), 0.01)
-      const knob = sdRoundCylinder(x, z, y, [0.55, 0.62, 0.09], 0.06, 0.03, 0.015)
-      return smin(smin(body, ring, 0.02), knob, 0.02)
-    },
-    { min: [-0.82, -0.02, -0.68], max: [0.82, 0.26, 0.7] },
-    0.016,
-    (x, y, z, _nx, _ny, _nz, out) => {
-      out.set('#f7f2ea')
-      if (y > 0.17 && Math.hypot(x, z) < 0.4) out.set('#5c6670')
-      if (z > 0.55 && Math.abs(x - 0.55) < 0.08) out.set('#ffb347')
-      return out
-    },
+    (x, y, z) => smin(sdRoundCylinder(x, y, z, [0, 0.035, 0], 0.34, 0.035, 0.03), sdRoundBox(x, y, z, [0, 0.05, 0.33], [0.07, 0.035, 0.05], 0.025), 0.03),
+    { min: [-0.4, -0.02, -0.4], max: [0.4, 0.12, 0.42] },
+    0.012,
+    (_x, _y, z, _nx, _ny, _nz, out) => out.set(z > 0.3 ? '#fff3dd' : '#f7f2ea'),
   ),
 )
 
@@ -142,16 +140,6 @@ export const marshmallowGeometry = lazy(() =>
       }
       return out
     },
-  ),
-)
-
-/** 불꽃 한 송이 — 아래는 파란 불, 위로 갈수록 노랑·주황 (높이 1) */
-export const flameGeometry = lazy(() =>
-  buildGeometry(
-    (x, y, z) => smin(sdSphere(x, y, z, [0, 0.25, 0], 0.25), sdRoundCone(x, y, z, [0, 0.3, 0], [0, 0.95, 0], 0.2, 0.025), 0.12),
-    { min: [-0.3, -0.02, -0.3], max: [0.3, 1, 0.3] },
-    0.03,
-    (_x, y, _z, _nx, _ny, _nz, out) => out.set('#7fb6ff').lerp(tmp.set('#ffd25a'), smoothstep(0.08, 0.35, y)).lerp(tmp.set('#ff8a3c'), smoothstep(0.45, 0.9, y)),
   ),
 )
 
