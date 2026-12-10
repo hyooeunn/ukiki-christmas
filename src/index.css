@@ -1035,8 +1035,31 @@ kbd {
 .topping-tray {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.cake-foot > .cake-btn.go {
+  flex: none;
+}
+/* 눈사람: 버튼이 많아서 조금 촘촘하게 */
+.snow-tray {
+  gap: 8px;
+}
+.snow-tray .topping-btn {
+  padding: 4px 12px 4px 4px;
+  font-size: 13px;
+}
+.snow-tray .ornament-palette {
+  gap: 6px;
+}
+.snow-tray .ornament-swatch {
+  width: 28px;
+  height: 28px;
+}
+.snow-tray .topping-tools {
+  margin-left: 0;
 }
 .topping-btn {
   --c: #fffaf3;

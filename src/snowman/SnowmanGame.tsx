@@ -106,7 +106,7 @@ function SnowmanSession() {
         </div>
 
         <footer className="cake-foot">
-          <div className="topping-tray">
+          <div className="topping-tray snow-tray">
             {kinds.map((k) => (
               <button key={k} className={`felt topping-btn${selected === k ? ' on' : ''}`} onClick={() => setSelected(k)} disabled={used(k) >= PART_STOCK[k]}>
                 <span className="emoji-icon">{PART_LABEL[k].emoji}</span>
