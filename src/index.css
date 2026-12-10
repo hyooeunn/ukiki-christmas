@@ -294,7 +294,7 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: radial-gradient(ellipse at center, rgba(255, 236, 214, 0.25), rgba(70, 44, 28, 0.35));
+  background: rgba(255, 244, 232, 0.28);
   backdrop-filter: blur(3px);
   animation: fade-in 0.25s ease-out;
 }
@@ -359,9 +359,7 @@ kbd {
   box-shadow: 0 4px 10px rgba(92, 58, 34, 0.1);
 }
 .phone-screen::before {
-  background:
-    radial-gradient(120% 40% at 50% 0%, rgba(110, 70, 40, 0.12), transparent 70%),
-    var(--cream);
+  background: var(--cream);
   filter: url(#fuzz-sm);
 }
 .phone-notch {
