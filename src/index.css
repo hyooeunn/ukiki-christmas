@@ -1643,3 +1643,23 @@ kbd {
   gap: 8px;
   flex: none;
 }
+
+/* ☕ 코코아 */
+.heat-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.heat-time {
+  min-width: 56px;
+  color: #b0493f;
+  font-weight: 800;
+}
+.spill-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fde3dc;
+  color: #b0493f;
+  font-size: 12px;
+  font-weight: 800;
+}
