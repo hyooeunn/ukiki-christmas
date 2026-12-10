@@ -73,8 +73,11 @@ export type GameState = {
 
   /** 🧭 길 찾기: 몇 번째 목적지를 가리키는지 (-1 = 꺼짐) */
   guide: number
+  /** 할 일 목록에서 [가이드]를 누른 일 (그 일이 끝나면 저절로 꺼져요) */
+  guideTask: string | null
   nextGuide: (count: number) => void
   stopGuide: () => void
+  setGuideTask: (id: string | null) => void
 
   /** ⛄ 눈사람: 굴려 쌓은 크기와 장식 */
   snowman: SnowmanState
@@ -199,6 +202,7 @@ export const useGame = create<GameState>((set, get) => ({
       minutes: PARTY_TIME,
       rolling: null,
       guide: -1,
+      guideTask: null,
       phoneOpen: false,
       shopOpen: null,
       checkoutOpen: false,
@@ -213,8 +217,10 @@ export const useGame = create<GameState>((set, get) => ({
   setPartyPhoto: (photo) => set((s) => (s.party ? { party: { ...s.party, photo } } : {})),
 
   guide: -1,
-  nextGuide: (count) => set((s) => ({ guide: s.guide + 1 >= count ? -1 : s.guide + 1 })),
-  stopGuide: () => set({ guide: -1 }),
+  guideTask: null,
+  nextGuide: (count) => set((s) => ({ guide: s.guide + 1 >= count ? -1 : s.guide + 1, guideTask: null })),
+  stopGuide: () => set({ guide: -1, guideTask: null }),
+  setGuideTask: (guideTask) => set({ guideTask, guide: -1 }),
 
   snowman: { base: null, head: null, deco: null },
   rolling: null,

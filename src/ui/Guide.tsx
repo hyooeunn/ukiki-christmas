@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { MeshStandardMaterial, type Group } from 'three'
-import { guideTargets, type GuideTarget } from '../game/guide'
+import { guideTargets, taskTarget, todayTasks, type GuideTarget } from '../game/guide'
 import { useGame } from '../game/store'
 import { playerPos } from '../player/playerPos'
 import { sdRoundCone, sdSphere, smin } from '../sdf/sdf'
@@ -17,6 +17,7 @@ const ARRIVE = 1.7
 
 function current(): GuideTarget | null {
   const g = useGame.getState()
+  if (g.guideTask) return taskTarget(g.guideTask, g, playerPos)
   if (g.guide < 0) return null
   return guideTargets(g, playerPos)[g.guide] ?? null
 }
@@ -42,14 +43,17 @@ const pinGeometry = lazy(() =>
     (x, y, z, _nx, _ny, _nz, out) => (Math.hypot(x, y - 0.33, z) < 0.09 ? out.set('#fffaf3') : out.set('#ffffff')),
   ),
 )
-const arrowMat = new MeshStandardMaterial({ color: '#ffc94a', emissive: '#ffb020', emissiveIntensity: 0.35, roughness: 0.6, vertexColors: true })
+const arrowMat = new MeshStandardMaterial({ color: '#ff4f45', emissive: '#e8322a', emissiveIntensity: 0.45, roughness: 0.55, vertexColors: true })
 // 벽·지붕 너머로도 보이게
-const pinMat = new MeshStandardMaterial({ color: '#ffc94a', emissive: '#ffb020', emissiveIntensity: 0.6, roughness: 0.5, vertexColors: true, depthTest: false, transparent: true })
+const pinMat = new MeshStandardMaterial({ color: '#ff4f45', emissive: '#e8322a', emissiveIntensity: 0.6, roughness: 0.5, vertexColors: true, depthTest: false, transparent: true })
 
 export function GuideWorld() {
   const arrow = useRef<Group>(null)
   const pin = useRef<Group>(null)
   useFrame((state) => {
+    // 가이드 보던 일이 끝나면 저절로 꺼져요
+    const g0 = useGame.getState()
+    if (g0.guideTask && todayTasks(g0).find((k) => k.id === g0.guideTask)?.done) g0.stopGuide()
     const t = current()
     const a = arrow.current
     const p = pin.current
@@ -88,12 +92,16 @@ export function GuideWorld() {
 
 // ── HUD: 어디로 가는지 + 남은 거리 ──
 export function GuideChip() {
-  const on = useGame((s) => s.guide >= 0)
+  const on = useGame((s) => s.guide >= 0 || s.guideTask !== null)
   const [info, setInfo] = useState<{ label: string; dist: number; n: number; i: number } | null>(null)
   useEffect(() => {
     if (!on) return
     const tick = () => {
       const g = useGame.getState()
+      if (g.guideTask) {
+        const t = taskTarget(g.guideTask, g, playerPos)
+        return setInfo(t ? { label: t.label, dist: Math.hypot(t.x - playerPos.x, t.z - playerPos.z), n: 0, i: 0 } : null)
+      }
       const list = guideTargets(g, playerPos)
       const t = list[g.guide]
       setInfo(t ? { label: t.label, dist: Math.hypot(t.x - playerPos.x, t.z - playerPos.z), n: list.length, i: g.guide } : null)
@@ -114,7 +122,15 @@ export function GuideChip() {
       <span className="to">🧭 {info.label}</span>
       <b>{Math.round(info.dist)}m</b>
       <span className="next">
-        {info.i + 1}/{info.n} · <kbd>G</kbd> {info.i + 1 < info.n ? '다음' : '끄기'}
+        {info.n > 0 ? (
+          <>
+            {info.i + 1}/{info.n} · <kbd>G</kbd> {info.i + 1 < info.n ? '다음' : '끄기'}
+          </>
+        ) : (
+          <>
+            <kbd>G</kbd> 끄기
+          </>
+        )}
       </span>
     </div>
   )

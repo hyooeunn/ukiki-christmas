@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatClock, useGame, type Phase } from '../game/store'
+import { todayTasks } from '../game/guide'
 import { GuideChip } from './Guide'
 import { useGuideKey } from './useGuideKey'
 
@@ -41,9 +42,9 @@ export function HUD() {
   const coins = useGame((s) => s.coins)
   const phase = useGame((s) => s.phase)
   const toast = useGame((s) => s.toast)
-  const treeDone = useGame((s) => s.tree !== null)
+  const phoneRead = useGame((s) => s.phoneRead)
   useGuideKey()
-  const objective = phase === 'decorate' && treeDone ? '7시에 친구들이 와! 알바나 장보기로 마저 준비하자' : OBJECTIVE[phase]
+  const objective = OBJECTIVE[phase]
 
   return (
     <div className="hud">
@@ -51,7 +52,7 @@ export function HUD() {
         <div className="felt objective">
           <span className="pompom" />
           <span className="label">오늘 할 일</span>
-          {objective}
+          {phoneRead && phase !== 'party' && phase !== 'ending' ? <TaskList /> : objective}
           <GuideChip />
         </div>
         <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
@@ -112,5 +113,37 @@ function JobTimer() {
         🪙 +{job.earned}
       </span>
     </div>
+  )
+}
+
+/** ✅ 오늘 할 일 체크리스트 — 옆의 [가이드]를 누르면 그쪽으로 화살표 */
+function TaskList() {
+  const g = useGame()
+  const tasks = todayTasks(g)
+  const left = tasks.filter((t) => !t.done).length
+  return (
+    <>
+      <ul className="tasks">
+        {tasks.map((t) => {
+          const on = g.guideTask === t.id
+          return (
+            <li key={t.id} className={t.done ? 'done' : ''}>
+              <span className="check">{t.done ? '✓' : ''}</span>
+              <span className="name">{t.label}</span>
+              {!t.done && (
+                <button className={`guide-btn${on ? ' on' : ''}`} onClick={(e) => {
+                  e.currentTarget.blur()
+                  if (on) g.stopGuide()
+                  else g.setGuideTask(t.id)
+                }}>
+                  {on ? '안내 중 ✕' : '가이드 보기'}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="tasks-foot">{left === 0 ? '준비 끝! 🕖 7시에 친구들이 와' : '🕖 7시에 친구들이 와요'}</p>
+    </>
   )
 }

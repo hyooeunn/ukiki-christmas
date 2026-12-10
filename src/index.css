@@ -96,10 +96,9 @@ canvas {
 .objective .pompom {
   position: absolute;
   left: 12px;
-  top: 50%;
+  top: 15px;
   width: 18px;
   height: 18px;
-  margin-top: -9px;
   border-radius: 50%;
   background: radial-gradient(circle at 40% 30%, #f08b80, var(--red) 65%);
   filter: url(#fuzz-sm);
@@ -110,6 +109,72 @@ canvas {
   font-size: 12px;
   font-weight: 800;
   color: var(--red);
+}
+
+/* ✅ 할 일 체크리스트 */
+.tasks {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+}
+.tasks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 14px;
+}
+.tasks .check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #d9c3ab;
+  border-radius: 6px;
+  background: #fffaf3;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.tasks li.done .check {
+  border-color: var(--green);
+  background: var(--green);
+}
+.tasks li.done .name {
+  color: #b5a08b;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.tasks .name {
+  flex: 1;
+}
+.guide-btn {
+  margin-left: 10px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe1dc;
+  color: #c8423a;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+.guide-btn:hover {
+  transform: scale(1.06);
+  background: #ffd0c8;
+}
+.guide-btn.on {
+  background: #ff4f45;
+  color: #fff;
+}
+.tasks-foot {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-soft);
 }
 
 /* 시계: 초록 펠트에 하얀 스티치 */
@@ -1683,4 +1748,29 @@ kbd {
   color: #b0493f;
   font-size: 12px;
   font-weight: 800;
+}
+.snow-tray .topping-btn .emoji-icon {
+  font-size: 21px;
+}
+
+/* 🎄 엔딩 뒤 파티 더 즐기기 */
+.linger {
+  position: fixed;
+  inset: auto 0 28px;
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: fade-in 0.6s ease-out;
+}
+.linger-bar {
+  --c: #fffaf3;
+  --r: 999px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px 10px 22px;
+  font-size: 15px;
+  font-weight: 800;
+  pointer-events: auto;
 }

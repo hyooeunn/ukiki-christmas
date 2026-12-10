@@ -21,6 +21,44 @@ type GuideState = Pick<
   'interactables' | 'phase' | 'phoneRead' | 'shoppingDone' | 'cake' | 'tree' | 'rolling' | 'snowman' | 'snowFinds' | 'job' | 'cocoa' | 'inventory'
 >
 
+// ── ✅ 오늘 할 일 체크리스트 ──
+export type Task = { id: string; label: string; done: boolean }
+
+/** 단톡방을 읽고 나면 뜨는 오늘 할 일 */
+export function todayTasks(g: GuideState): Task[] {
+  return [
+    { id: 'shop', label: '🛒 장보기', done: g.shoppingDone },
+    { id: 'cake', label: '🍰 케이크 만들기', done: !!g.cake },
+    { id: 'tree', label: '🎄 트리 꾸미기', done: !!g.tree },
+    { id: 'snowman', label: '⛄ 눈사람 만들기', done: !!g.snowman.deco },
+    { id: 'cocoa', label: '☕ 코코아 만들기', done: !!g.cocoa },
+  ]
+}
+
+/** 할 일 하나 → 지금 가야 할 곳 (재료가 없으면 마트부터) */
+export function taskTarget(task: string, g: GuideState, from: { x: number; z: number }): GuideTarget | null {
+  const at = (id: string, label: string): GuideTarget | null => {
+    const it = g.interactables[id]
+    return it ? { id, label, x: it.position[0], z: it.position[2] } : null
+  }
+  switch (task) {
+    case 'shop':
+      return at('shelf-cake', '🛒 마트')
+    case 'cake':
+      return g.shoppingDone ? at('kitchen', '🍰 부엌') : at('shelf-cake', '🛒 마트 (케이크 재료)')
+    case 'tree':
+      return g.shoppingDone ? at('tree', '🎄 거실 트리') : at('shelf-deco', '🛒 마트 (트리 장식)')
+    case 'cocoa':
+      return g.inventory.includes('cocoa') ? at('stove', '☕ 전기 포트') : at('shelf-drink', '🛒 마트 (코코아 가루)')
+    case 'snowman': {
+      if (g.rolling !== null || g.snowman.base === null || g.snowman.head === null) return at('snowman', '⛄ 눈사람 자리')
+      const list = guideTargets({ ...g, rolling: null }, from).filter((t) => t.id.startsWith('find-'))
+      return list[0] ?? at('snowman', '⛄ 눈사람 꾸미기')
+    }
+  }
+  return null
+}
+
 export function guideTargets(g: GuideState, from: { x: number; z: number }): GuideTarget[] {
   const out: GuideTarget[] = []
   const add = (id: string, label: string) => {
