@@ -3,6 +3,7 @@ import { CAKE_INGREDIENTS, type CakeResult } from './cake'
 import { ITEMS, totalPrice, type ItemId, type ShelfKind } from './items'
 import { TREE_DECO_ITEMS, type TreeResult } from './tree'
 import { buildPartyScript, type Ending, type PartyStep } from '../party/script'
+import { COCOA_ITEMS, type CocoaResult } from './cocoa'
 import { BALL_START, type SnowDeco, type SnowFind, type SnowmanState } from './snowman'
 import { JOB_MINUTES, JOB_SECONDS, type JobState } from '../job/job'
 
@@ -56,6 +57,13 @@ export type GameState = {
   tree: TreeResult | null
   /** 트리 전구 스위치 */
   treeLit: boolean
+
+  /** ☕ 코코아 */
+  cocoaOpen: boolean
+  cocoa: CocoaResult | null
+  openCocoa: () => void
+  closeCocoa: () => void
+  finishCocoa: (r: CocoaResult) => void
 
   /** 🎉 7시 파티 (시작하면 값이 있어요) */
   party: { steps: PartyStep[]; ending: Ending; happy: number; step: number; photo: string | null } | null
@@ -130,8 +138,9 @@ export type GameState = {
 }
 
 /** 패널이 하나라도 열려 있으면 이동·상호작용을 막아요 */
-export const isUiOpen = (s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen' | 'treeOpen' | 'snowmanOpen' | 'party'>) =>
-  s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen || s.treeOpen || s.snowmanOpen || s.party !== null
+export const isUiOpen = (
+  s: Pick<GameState, 'phoneOpen' | 'shopOpen' | 'checkoutOpen' | 'cakeOpen' | 'treeOpen' | 'snowmanOpen' | 'cocoaOpen' | 'party'>,
+) => s.phoneOpen || s.shopOpen !== null || s.checkoutOpen || s.cakeOpen || s.treeOpen || s.snowmanOpen || s.cocoaOpen || s.party !== null
 
 export const DAY_START = 9 * 60
 export const PARTY_TIME = 19 * 60
@@ -165,6 +174,18 @@ export const useGame = create<GameState>((set, get) => ({
   treeOpen: false,
   tree: null,
   treeLit: false,
+
+  cocoaOpen: false,
+  cocoa: null,
+  openCocoa: () => set({ cocoaOpen: true }),
+  closeCocoa: () => set({ cocoaOpen: false }),
+  finishCocoa: (cocoa) =>
+    set((s) => ({
+      cocoa,
+      cocoaOpen: false,
+      inventory: s.inventory.filter((id) => !(COCOA_ITEMS as readonly string[]).includes(id)),
+      minutes: Math.min(s.minutes + 30, PARTY_TIME),
+    })),
 
   party: null,
   startParty: () => {
