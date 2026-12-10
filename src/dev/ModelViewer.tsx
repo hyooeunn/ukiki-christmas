@@ -3,14 +3,14 @@ import { Canvas } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { Character, type MotionState } from '../characters/Character'
 import type { CharacterSpec } from '../characters/chibi'
-import { FRIENDS } from '../characters/friends'
+import { clerkSpec, FRIENDS } from '../characters/friends'
 import { monsoongSpec } from '../characters/monsoong'
 import { Felt } from '../world/soft'
 import type { ItemId } from '../game/items'
 import { ItemModel } from '../items/ItemModel'
 import { ITEM_HEIGHT } from '../items/itemShapes'
 
-const ALL: Record<string, CharacterSpec> = { monsoong: monsoongSpec, ...FRIENDS }
+const ALL: Record<string, CharacterSpec> = { monsoong: monsoongSpec, ...FRIENDS, clerk: clerkSpec }
 const LINEUP = ['momo', 'gomi', 'monsoong', 'ppiyak', 'peng']
 
 /**

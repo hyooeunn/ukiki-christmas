@@ -1,4 +1,4 @@
-import { sdEllipsoid, sdSphere, smin, type V3 } from '../sdf/sdf'
+import { sdEllipsoid, sdRoundCone, sdSphere, smin, type V3 } from '../sdf/sdf'
 import {
   chibiBones,
   chibiParts,
@@ -239,6 +239,75 @@ export const pengSpec: CharacterSpec = {
     float s = i == 0 ? -1.0 : 1.0;
     c = mix(c, DARK, cover(brow(p, 0.2 * s, 1.0)));
   }
+  return c;`,
+}
+
+// ─────────────────────────────── 🐱 냥이 (마트 점원)
+const CAT: ChibiBody = { ...DEFAULT_BODY, head: { c: [0, 1.0, 0], r: [0.6, 0.5, 0.49] } }
+const K_EAR = { base: [0.3, 1.36, -0.02] as V3, tip: [0.44, 1.66, -0.04] as V3 }
+const K_MUZZLE = { c: [0, 0.83, 0.38] as V3, r: [0.16, 0.1, 0.12] as V3 }
+const K_NOSE = { c: [0, 0.88, 0.49] as V3, r: [0.04, 0.028, 0.03] as V3 }
+
+function catParts(x: number, y: number, z: number) {
+  const p: Record<string, number> = chibiParts(x, y, z, CAT)
+  p.head = smin(p.head, sdEllipsoid(x, y, z, K_MUZZLE.c, K_MUZZLE.r), 0.05)
+  // 뾰족 귀 — 머리에서 스르르 솟아올라요
+  p.earL = sdRoundCone(x, y, z, mirror(K_EAR.base, -1), mirror(K_EAR.tip, -1), 0.15, 0.03)
+  p.earR = sdRoundCone(x, y, z, K_EAR.base, K_EAR.tip, 0.15, 0.03)
+  // 위로 살랑 말린 꼬리
+  p.tail = smin(sdRoundCone(x, y, z, [0, 0.24, -0.22], [0.12, 0.36, -0.42], 0.06, 0.05), sdRoundCone(x, y, z, [0.12, 0.36, -0.42], [0.1, 0.62, -0.46], 0.05, 0.045), 0.05)
+  return p
+}
+
+export const clerkSpec: CharacterSpec = {
+  id: 'clerk',
+  bones: chibiBones(CAT, [
+    { name: 'earL', joint: [-0.3, 1.36, -0.02], parent: 'head' },
+    { name: 'earR', joint: [0.3, 1.36, -0.02], parent: 'head' },
+    { name: 'tail', joint: [0, 0.26, -0.2], parent: 'body' },
+  ]),
+  parts: catParts,
+  sdf: (x, y, z) => {
+    const p = catParts(x, y, z)
+    const head = smin(smin(p.head, p.earL, 0.07), p.earR, 0.07)
+    return smin(joinChibi({ ...p, head }), p.tail, 0.05)
+  },
+  bounds: { min: [-0.68, -0.05, -0.56], max: [0.68, 1.74, 0.62] },
+  eyes: { x: 0.21, y: 0.92, w: 0.05, h: 0.062, color: '#2a1d14', shine: 0.44 },
+  sheen: '#fff0dc',
+  paint: /* glsl */ `
+  vec3 FUR = ${col('#f0b066')};
+  vec3 STRIPE = ${col('#d4843c')};
+  vec3 CREAM = ${col('#fbecd6')};
+  vec3 PINK = ${col('#f2a7a4')};
+  vec3 APRON = ${col('#7cc4a4')};
+  vec3 LINE = ${col('#5a3720')};
+  vec3 c = FUR;
+  // 이마에 줄무늬 세 줄, 꼬리엔 고리 무늬
+  float band = (abs(fract(p.x * 7.0 + 0.5) - 0.5) - 0.12) / 7.0;
+  c = mix(c, STRIPE, cover(max(max(band, abs(p.x) - 0.2), max(1.24 - p.y + abs(p.x) * 0.6, -p.z))));
+  c = mix(c, STRIPE, cover(max(max((abs(fract(p.y * 9.0) - 0.5) - 0.18) / 9.0, p.z + 0.36), p.y - 0.7)));
+  c = mix(c, CREAM, cover(max(sdE(p, ${v3(K_MUZZLE.c)}, ${v3(K_MUZZLE.r.map((r) => r * 1.1))}), 0.3 - p.z)));
+  for (int i = 0; i < 2; i++) {
+    float s = i == 0 ? -1.0 : 1.0;
+    // 귀 안쪽 분홍
+    vec2 e = p.xy - vec2(0.37 * s, 1.47);
+    c = mix(c, PINK, cover(max(length(e / vec2(0.07, 0.13)) - 1.0, -0.0 - p.z) * 0.07));
+    c = mix(c, LINE, cover(brow(p, 0.21 * s, 1.04)));
+    // 수염
+    for (int k = 0; k < 2; k++) {
+      float yy = 0.84 + float(k) * 0.035;
+      float w = abs(p.y - yy - (abs(p.x) - 0.2) * 0.12 * (float(k) - 0.5)) - 0.005;
+      c = mix(c, LINE, cover(max(max(w, abs(abs(p.x) - 0.25) - 0.06), 0.25 - p.z)) * step(0.0, p.x * s));
+    }
+  }
+  // 초록 앞치마 + 주머니
+  float apron = max(max(abs(p.x) - 0.24, abs(p.y - 0.3) - 0.2), 0.1 - p.z);
+  c = mix(c, APRON, cover(apron));
+  c = mix(c, CREAM, cover(max(max(abs(p.x) - 0.1, abs(p.y - 0.25) - 0.05), 0.18 - p.z)));
+  c = mix(c, APRON, cover(max(max(abs(p.x) - 0.085, abs(p.y - 0.25) - 0.037), 0.18 - p.z)));
+  c = mix(c, PINK, cover(sdE(p, ${v3(K_NOSE.c)}, ${v3(K_NOSE.r.map((r) => r * 1.2))})));
+  c = mix(c, LINE, cover(smile(p, 0.82, 0.026)));
   return c;`,
 }
 

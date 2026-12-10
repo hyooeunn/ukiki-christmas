@@ -5,6 +5,7 @@ import { useGame } from '../game/store'
 import { ShelfBody } from './decor/MartDecor'
 import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
+import { MartClerk } from './MartClerk'
 import { JOB_BOARD } from '../job/job'
 import { JobBoard } from '../job/SnowJob'
 import { Pine } from './plushProps'
@@ -58,6 +59,8 @@ export function Outdoor() {
       {/* 계산대 */}
       <Solid position={[3.8, 0, -22.4]} size={[2.4, 1, 0.9]} color="#f4a259" />
       <SoftBox size={[0.5, 0.35, 0.4]} position={[3.2, 1.18, -22.4]} color="#3d3d4e" />
+      {/* 점원 냥이 — 계산대 옆에서 손님맞이 */}
+      <MartClerk position={[5.45, 0.02, -22.7]} />
       <Interactable
         id="counter"
         label="계산하기"
