@@ -1,7 +1,11 @@
 import { gomiSpec } from '../../characters/friends'
 import { Felt, SoftBox } from '../soft'
 import { glowMaterial } from '../timeOfDay'
+import { KETTLE_BASE_TOP, kettleBaseGeometry, kettleGeometry } from '../../cocoa/cocoaShapes'
+import { getFelt } from '../felt'
 import { Books, Ball, Cyl, Fixed, FloorLamp, Frame, Garland, Gift, Plant, PlushToy, Window } from './kit'
+
+const kettleMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.5 })
 
 /**
  * 몽숭이네 집 안 소품 🏠
@@ -151,10 +155,11 @@ function Kitchen() {
         </group>
       ))}
 
-      {/* 조리대 위: 냄비, 볼, 도마, 주걱 통 */}
-      <Cyl position={[8.2, 1.1, 0.6]} r={0.3} h={0.32} color="#e8a3a0" />
-      <Cyl position={[8.2, 1.42, 0.6]} r={0.31} h={0.04} color="#d98e8a" />
-      <Ball position={[8.2, 1.48, 0.6]} r={0.05} color="#a8724c" />
+      {/* 조리대 위: 전기 포트, 볼, 도마, 주걱 통 */}
+      <group position={[8.2, 1.1, 0.6]} rotation-y={Math.PI * 0.75} scale={0.62}>
+        <mesh geometry={kettleBaseGeometry()} material={kettleMat} receiveShadow />
+        <mesh geometry={kettleGeometry()} material={kettleMat} position-y={KETTLE_BASE_TOP} castShadow />
+      </group>
       <Ball position={[8.05, 1.1, 2.6]} r={0.28} color="#fbf1e3" scale={[1, 0.55, 1]} />
       <SoftBox size={[0.55, 0.05, 0.8]} position={[8.1, 1.11, 4.0]} color="#d9a877" radius={0.02} />
       <Cyl position={[8.4, 1.08, 4.9]} r={0.12} h={0.25} color="#7fb3c9" />
