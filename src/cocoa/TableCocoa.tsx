@@ -14,7 +14,11 @@ const steamMat = new MeshBasicMaterial({ color: '#ffffff', transparent: true, op
 export function TableCocoa() {
   const cocoa = useGame((s) => s.cocoa)
   const steam = useRef<Group>(null)
-  const drink = useMemo(() => '#' + cocoaColor(1, cocoa?.milk ?? true, new Color()).getHexString(), [cocoa?.milk])
+  // 잔마다 저은 만큼 색이 달라요 (덜 저으면 연하게)
+  const drinks = useMemo(
+    () => (cocoa?.mugs ?? []).map((_, k) => '#' + cocoaColor(0.35 + 0.65 * (cocoa?.mix?.[k] ?? 1), cocoa?.milk ?? true, new Color()).getHexString()),
+    [cocoa],
+  )
   useFrame((state) => {
     steam.current?.children.forEach((c, k) => {
       const ph = (state.clock.elapsedTime * 0.3 + k * 0.23) % 1
@@ -38,7 +42,7 @@ export function TableCocoa() {
         const z = Math.sin(a) * 0.56
         return (
           <group key={k} position={[x, 0, z]} rotation-y={-a} scale={0.75}>
-            <mesh geometry={cocoaMugGeometry(MUG_COLORS[k], fill, cocoa.marshmallows[k] ?? 0, drink, k)} material={mat} castShadow receiveShadow />
+            <mesh geometry={cocoaMugGeometry(MUG_COLORS[k], fill, cocoa.marshmallows[k] ?? 0, drinks[k], k)} material={mat} castShadow receiveShadow />
           </group>
         )
       })}
