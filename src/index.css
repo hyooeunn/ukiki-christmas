@@ -1483,8 +1483,8 @@ kbd {
 .guide-chip b {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #ffc94a;
-  color: #5a3b10;
+  background: #ff4f45;
+  color: #fff;
 }
 .guide-chip .next {
   color: #a8875a;

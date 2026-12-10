@@ -19,6 +19,8 @@ export const DOOR_IN = { x: 0.2, z: -4.6 }
 
 export const partyCam = {
   active: false,
+  /** 엔딩 뒤 파티를 더 즐길 때: 친구들 둘레를 천천히 빙글 */
+  orbit: false,
   pos: new Vector3(),
   look: new Vector3(),
 }

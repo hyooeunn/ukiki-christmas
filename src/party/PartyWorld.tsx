@@ -74,6 +74,15 @@ function PartyStage() {
     partyCam.look.set(look[0], look[1], look[2])
   }, [focus])
 
+  // 엔딩 뒤 파티 더 즐기기: 친구들 앞을 천천히 좌우로 빙글
+  useFrame((state) => {
+    if (!partyCam.orbit) return
+    const a = Math.sin(state.clock.elapsedTime * 0.18) * 0.6
+    const c = GROUP_CAM.look
+    partyCam.pos.set(c[0] + Math.sin(a) * 5.6, 2.8 + Math.sin(state.clock.elapsedTime * 0.27) * 0.4, c[2] + Math.cos(a) * 5.6)
+    partyCam.look.set(c[0], c[1] + 0.2, c[2])
+  })
+
   const last = party.steps.length
   const showGift = party.ending === 'best' && party.step >= last - 2
   const arranging = focus === 'photo' && party.step < last

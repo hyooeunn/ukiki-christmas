@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FRIEND_BY_ID, FRIENDS } from '../game/friendsData'
 import { PARTY_TIME, useGame } from '../game/store'
 import { ENDING_INFO, judgeFriend } from './script'
-import { arrange, camera as photoCam, photoSpots, resetPhotoSpots } from './stage'
+import { arrange, partyCam, camera as photoCam, photoSpots, resetPhotoSpots } from './stage'
 
 /**
  * 🎉 파티 화면 (대사 상자 · 사진 찍기 · 엔딩 폴라로이드)
@@ -16,8 +16,57 @@ const ARRIVE_MS = 4200
 export function PartyUI() {
   const party = useGame((s) => s.party)
   if (!party) return null
-  if (party.step >= party.steps.length) return <EndingCard />
+  if (party.step >= party.steps.length) return <Ending />
   return <Dialogue />
+}
+
+/** 마지막 대사 뒤엔 잠깐 파티를 즐기다가 엔딩 카드 — 카드에서 다시 파티로 돌아갈 수도 있어요 */
+const LINGER_MS = 6500
+function Ending() {
+  const [linger, setLinger] = useState(true)
+  const [auto, setAuto] = useState(true)
+  useEffect(() => {
+    partyCam.orbit = linger
+    return () => {
+      partyCam.orbit = false
+    }
+  }, [linger])
+  useEffect(() => {
+    if (!linger || !auto) return
+    const t = setTimeout(() => {
+      setLinger(false)
+      setAuto(false)
+    }, LINGER_MS)
+    return () => clearTimeout(t)
+  }, [linger, auto])
+  useEffect(() => {
+    if (!linger) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        setLinger(false)
+        setAuto(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [linger])
+  if (!linger) return <EndingCard onStay={() => setLinger(true)} />
+  return (
+    <div className="linger">
+      <div className="felt linger-bar">
+        <span>🎄 메리 크리스마스! 친구들이랑 조금 더 놀자</span>
+        <button
+          className="felt cake-btn go mini"
+          onClick={() => {
+            setLinger(false)
+            setAuto(false)
+          }}
+        >
+          📸 엔딩 보기 <kbd>Enter</kbd>
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function Dialogue() {
@@ -148,7 +197,7 @@ function Dialogue() {
   )
 }
 
-function EndingCard() {
+function EndingCard({ onStay }: { onStay: () => void }) {
   const party = useGame((s) => s.party!)
   const state = useGame()
   const info = ENDING_INFO[party.ending]
@@ -191,6 +240,9 @@ function EndingCard() {
         <div className="ending-actions">
           <button className="felt cake-btn go" onClick={save} disabled={!party.photo}>
             📥 사진 저장
+          </button>
+          <button className="felt cake-btn soft" onClick={onStay}>
+            🎄 파티 더 즐기기
           </button>
           <button className="felt cake-btn soft" onClick={() => location.reload()}>
             처음부터
