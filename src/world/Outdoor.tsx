@@ -56,15 +56,14 @@ export function Outdoor() {
       <Shelf id="shelf-deco" label="트리 장식" position={[0, 0, -26.6]} kind="deco" />
       <Shelf id="shelf-drink" label="음료" position={[3.5, 0, -26.6]} kind="drink" />
 
-      {/* 계산대 */}
-      <Solid position={[3.8, 0, -22.4]} size={[2.4, 1, 0.9]} color="#f4a259" />
-      <SoftBox size={[0.5, 0.35, 0.4]} position={[3.2, 1.18, -22.4]} color="#3d3d4e" />
-      {/* 점원 냥이 — 계산대 옆에서 손님맞이 */}
-      <MartClerk position={[5.45, 0.02, -22.7]} />
+      {/* 계산대 — 오른쪽 벽을 따라 세로로, 점원 냥이는 벽 쪽 안에 서서 손님을 바라봐요 */}
+      <Solid position={[4.15, 0, -22.6]} size={[0.9, 1, 2.2]} color="#f4a259" />
+      <SoftBox size={[0.4, 0.35, 0.5]} position={[4.15, 1.18, -23.1]} color="#3d3d4e" />
+      <MartClerk position={[5.2, 0.02, -22.5]} facing={-Math.PI / 2} />
       <Interactable
         id="counter"
         label="계산하기"
-        position={[3.8, 0, -21.6]}
+        position={[3.2, 0, -22.4]}
         radius={1.4}
         onInteract={() => {
           const g = useGame.getState()

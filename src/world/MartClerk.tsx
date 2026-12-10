@@ -6,7 +6,7 @@ import { clerkSpec } from '../characters/friends'
 import { playerPos } from '../player/playerPos'
 
 /** 🐱 마트 점원 냥이 — 계산대 뒤에 서서, 몽숭이가 가까이 오면 고개를 돌려 바라봐요 */
-export function MartClerk({ position }: { position: [number, number, number] }) {
+export function MartClerk({ position, facing = 0 }: { position: [number, number, number]; facing?: number }) {
   const root = useRef<Group>(null)
   const motion = useRef<MotionState>({ speed: 0 })
   const hop = useRef(0)
@@ -22,7 +22,8 @@ export function MartClerk({ position }: { position: [number, number, number] }) 
     // 처음 다가오면 반갑게 콩!
     if (near && !wasNear.current) hop.current = 1
     wasNear.current = near
-    const target = near ? Math.max(-1.1, Math.min(1.1, Math.atan2(dx, dz))) : 0
+    const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - facing), Math.cos(Math.atan2(dx, dz) - facing))
+    const target = facing + (near ? Math.max(-1.1, Math.min(1.1, rel)) : 0)
     g.rotation.y += (target - g.rotation.y) * Math.min(1, dt * 4)
     hop.current = Math.max(0, hop.current - dt * 1.6)
     const t = state.clock.elapsedTime
@@ -30,7 +31,7 @@ export function MartClerk({ position }: { position: [number, number, number] }) 
   })
 
   return (
-    <group ref={root} position={position} scale={0.95}>
+    <group ref={root} position={position} rotation-y={facing} scale={0.95}>
       <Character spec={clerkSpec} motion={motion} timeOffset={1.3} />
     </group>
   )

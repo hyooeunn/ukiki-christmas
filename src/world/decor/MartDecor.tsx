@@ -42,11 +42,11 @@ export function MartDecor() {
       ))}
 
       {/* 계산대 위: 계산기, 사탕 병 */}
-      <Cyl position={[4.6, 1.0, -22.4]} r={0.18} h={0.36} color="#e8f6ff" />
+      <Cyl position={[4.15, 1.0, -22.0]} r={0.18} h={0.36} color="#e8f6ff" />
       {[0, 1, 2, 3, 4].map((i) => (
         <Ball
           key={i}
-          position={[4.6 + Math.cos(i * 1.3) * 0.08, 1.08 + (i % 2) * 0.1, -22.4 + Math.sin(i * 1.3) * 0.08]}
+          position={[4.15 + Math.cos(i * 1.3) * 0.08, 1.08 + (i % 2) * 0.1, -22.0 + Math.sin(i * 1.3) * 0.08]}
           r={0.055}
           color={['#ff7b6b', '#ffd36b', '#7fd0a0', '#7fb6ff', '#ffa3d1'][i]}
         />
