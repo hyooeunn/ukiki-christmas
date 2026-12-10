@@ -453,7 +453,7 @@ kbd {
 .phone-header .faces .avatar:first-child {
   margin-left: 0;
 }
-.phone-header .title {
+.phone-header .phone-title {
   font-size: 15px;
   font-weight: 800;
 }

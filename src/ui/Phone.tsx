@@ -130,7 +130,7 @@ export function Phone() {
                     </span>
                   </span>
                 </span>
-                <span className="title">크리스마스 파티방</span>
+                <span className="phone-title">크리스마스 파티방</span>
                 <span className="count">5</span>
               </header>
 
