@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Color, MeshBasicMaterial, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three'
+import { Color, MeshBasicMaterial, MeshPhysicalMaterial, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three'
 import {
   COCOA_SCOOPS,
   FILL_GOAL,
@@ -15,7 +15,22 @@ import {
 import { useGame } from '../game/store'
 import { getFelt } from '../world/felt'
 import { Felt } from '../world/soft'
-import { cocoaColor, flameGeometry, jarGeometry, marshmallowGeometry, MUG, mugGeometry, POT, potGeometry, spoonGeometry, steamGeometry, stoveGeometry } from './cocoaShapes'
+import {
+  cocoaColor,
+  flameGeometry,
+  jarGeometry,
+  liquidGeometry,
+  marshmallowGeometry,
+  MUG,
+  mugGeometry,
+  POT,
+  potGeometry,
+  puddleGeometry,
+  spoonGeometry,
+  steamGeometry,
+  stoveGeometry,
+  streamGeometry,
+} from './cocoaShapes'
 
 /**
  * ☕ 코코아 만들기 — 데우기 → 섞기 → 따르기 → 마시멜로
@@ -38,6 +53,8 @@ const MIX_TURNS = 3
 /** 머그 자리 (따르기 · 마시멜로) */
 const MUG_X = [-1.0, -0.5, 0, 0.5, 1.0]
 const MUG_Z = 0.75
+/** 따르는 냄비 주둥이 높이 */
+const SPOUT_Y = 0.64
 
 export function CocoaGame() {
   const open = useGame((s) => s.cocoaOpen)
@@ -277,7 +294,7 @@ function CameraRig({ stage }: { stage: Stage }) {
 const potMat = getFelt('#ffffff', { vertexColors: true, fuzz: 0.5 })
 const liquidColor = new Color()
 const flameMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 })
-const powderMat = getFelt('#5e3420', { fuzz: 1 })
+const powderMat = getFelt('#b98a66', { fuzz: 1 })
 const foamMat = getFelt('#fffaf2', { fuzz: 1 })
 const steamMat = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false })
 const STOVE_TOP = 0.2
@@ -433,20 +450,20 @@ function Stovetop({ stage, milk, holdRef, scoops, mix, onHeat, onScoop, onStir }
         <mesh geometry={potGeometry()} material={potMat} castShadow receiveShadow />
         <mesh
           ref={liquid}
-          position-y={level}
-          rotation-x={-Math.PI / 2}
+          geometry={liquidGeometry()}
+          position-y={POT.bottom}
+          scale={[POT.r, level - POT.bottom, POT.r]}
           onPointerMove={stir}
           onPointerDown={(e) => {
             downRef.current = true
             stir(e)
           }}
         >
-          <circleGeometry args={[POT.r - 0.01, 40]} />
-          <meshStandardMaterial color="#fbf6ec" roughness={0.35} />
+          <meshPhysicalMaterial color="#fbf6ec" roughness={0.3} clearcoat={0.5} clearcoatRoughness={0.3} />
         </mesh>
         {/* 가루 덩어리 (저을수록 녹아요) */}
         {Array.from({ length: scoops }, (_, i) => (
-          <mesh key={i} material={powderMat} position={[Math.cos(i * 2.1) * 0.15, level, Math.sin(i * 2.1) * 0.15]} scale={[0.085 * (1 - mix), 0.06 * (1 - mix) + 0.001, 0.085 * (1 - mix)]}>
+          <mesh key={i} material={powderMat} position={[Math.cos(i * 2.1) * 0.15, level + 0.004, Math.sin(i * 2.1) * 0.15]} scale={[0.1 * (1 - mix), 0.045 * (1 - mix) + 0.001, 0.1 * (1 - mix)]}>
             <sphereGeometry args={[1, 16, 12]} />
           </mesh>
         ))}
@@ -494,7 +511,10 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
   const wasHolding = useRef(false)
   const lastReport = useRef(0)
   const steam = useRef<Group>(null)
-  const color = useMemo(() => cocoaColor(1, milk, new Color()), [milk])
+  const drinkMat = useMemo(
+    () => new MeshPhysicalMaterial({ color: cocoaColor(1, milk, new Color()), roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
+    [milk],
+  )
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -527,8 +547,11 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
     }
     if (stream.current) {
       stream.current.visible = pourOn
-      stream.current.position.x = MUG_X[Math.min(i, MUG_COUNT - 1)] - 0.02
-      stream.current.scale.x = 0.02 + Math.sin(time * 30) * 0.003
+      const mi = Math.min(i, MUG_COUNT - 1)
+      const surf = MUG.bottom + (MUG.top - MUG.bottom) * Math.min(fills[mi] ?? 0, 1)
+      stream.current.position.x = MUG_X[mi]
+      const w = 0.5 + Math.sin(time * 30) * 0.05
+      stream.current.scale.set(w, SPOUT_Y - surf, w)
     }
     if (steam.current) {
       steam.current.children.forEach((c, k) => {
@@ -567,25 +590,15 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
                 <meshBasicMaterial color="#fffaf3" />
               </mesh>
             )}
-            {f > 0.01 && (
-              <mesh position-y={surfaceY} rotation-x={-Math.PI / 2}>
-                <circleGeometry args={[MUG.r - 0.004, 28]} />
-                <meshStandardMaterial color={color} roughness={0.3} />
-              </mesh>
-            )}
+            {f > 0.01 && <mesh geometry={liquidGeometry()} material={drinkMat} position-y={MUG.bottom} scale={[MUG.r, surfaceY - MUG.bottom, MUG.r]} />}
             {/* 넘친 자국 */}
-            {fills[k] > 1.0 && (
-              <mesh position-y={0.01} rotation-x={-Math.PI / 2}>
-                <circleGeometry args={[0.24, 24]} />
-                <meshStandardMaterial color={color} roughness={0.3} />
-              </mesh>
-            )}
+            {fills[k] > 1.0 && <mesh geometry={puddleGeometry()} material={drinkMat} position={[0.04, 0, 0.06]} />}
             {Array.from({ length: marsh[k] }, (_, m) => (
               <mesh
                 key={m}
                 geometry={marshmallowGeometry()}
                 material={potMat}
-                position={[Math.cos(m * 2.2 + k) * 0.06, surfaceY - 0.01, Math.sin(m * 2.2 + k) * 0.06]}
+                position={[Math.cos(m * 2.2 + k) * 0.06, surfaceY - 0.022, Math.sin(m * 2.2 + k) * 0.06]}
                 rotation={[0.3 * Math.sin(m), m, 0.2]}
                 castShadow
               />
@@ -604,10 +617,7 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, onPour, onPourEnd, 
           <mesh geometry={potGeometry()} material={potMat} castShadow position={[-0.55, -0.25, 0]} />
         </group>
       </group>
-      <mesh ref={stream} position={[MUG_X[0], 0.55, MUG_Z]} visible={false} scale={[0.02, 0.36, 0.02]}>
-        <cylinderGeometry args={[1, 1, 1, 10]} />
-        <meshStandardMaterial color={color} roughness={0.3} />
-      </mesh>
+      <mesh ref={stream} geometry={streamGeometry()} material={drinkMat} position={[MUG_X[0], SPOUT_Y, MUG_Z]} rotation-y={Math.PI} visible={false} />
     </group>
   )
 }

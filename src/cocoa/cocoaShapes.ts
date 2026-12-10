@@ -170,3 +170,119 @@ export function cocoaColor(t: number, milk: boolean, out: Color) {
   out.set(milk ? '#fbf6ec' : '#cfe3ee')
   return out.lerp(tmp.set('#6e3d22'), Math.min(1, t))
 }
+
+/**
+ * 🫗 액체 덩어리 — 반지름 1 · 높이 1 기둥, 윗면은 벽에 닿는 곳이 살짝 말려 올라가요(메니스커스).
+ * 벽보다 살짝 크게 그려서 가장자리가 벽 속으로 스며들어 이음새가 안 보여요.
+ */
+export const liquidGeometry = lazy(() =>
+  buildGeometry(
+    (x, y, z) => {
+      const r = Math.hypot(x, z)
+      const top = 1 + 0.07 * smoothstep(0.6, 1, r)
+      return smax(smax(r - 1.02, y - top, 0.04), -y, 0.02)
+    },
+    { min: [-1.05, -0.02, -1.05], max: [1.05, 1.1, 1.05] },
+    0.035,
+    (_x, _y, _z, _nx, _ny, _nz, out) => out.set('#ffffff'),
+  ),
+)
+
+/** 쪼르르 줄기 — 위(0)에서 아래(-1)로 살짝 휘며 가늘어지는 한 줄기, 끝은 퐁 퍼져요 */
+export const streamGeometry = lazy(() =>
+  buildGeometry(
+    (x, y, z) => {
+      let d = Infinity
+      const N = 6
+      for (let i = 0; i < N; i++) {
+        const t0 = i / N
+        const t1 = (i + 1) / N
+        // 처음엔 옆으로 흐르다 아래로 떨어지는 포물선
+        const ax = 0.25 * (1 - t0) * (1 - t0)
+        const bx = 0.25 * (1 - t1) * (1 - t1)
+        d = smin(d, sdRoundCone(x, y, z, [ax, -t0, 0], [bx, -t1, 0], 0.06 - t0 * 0.025, 0.06 - t1 * 0.025), 0.03)
+      }
+      return smin(d, sdEllipsoid(x, y, z, [0, -1, 0], [0.09, 0.03, 0.09]), 0.04)
+    },
+    { min: [-0.12, -1.05, -0.1], max: [0.32, 0.08, 0.1] },
+    0.012,
+    (_x, _y, _z, _nx, _ny, _nz, out) => out.set('#ffffff'),
+  ),
+)
+
+/** 흘린 자국 — 말랑하게 퍼진 웅덩이 */
+export const puddleGeometry = lazy(() =>
+  buildGeometry(
+    (x, y, z) => {
+      const a = Math.atan2(z, x)
+      const r = 0.22 * (1 + 0.15 * Math.sin(a * 3) + 0.08 * Math.sin(a * 7))
+      return smax(Math.hypot(x, z) - r, Math.abs(y - 0.004) - 0.008, 0.01)
+    },
+    { min: [-0.3, -0.02, -0.3], max: [0.3, 0.03, 0.3] },
+    0.01,
+    (_x, _y, _z, _nx, _ny, _nz, out) => out.set('#ffffff'),
+  ),
+)
+
+/**
+ * ☕ 식탁에 둘 완성 머그 — 머그·코코아·마시멜로가 한 덩어리.
+ * 코코아는 벽에 스며들고, 마시멜로는 반쯤 잠겨서 표면과 말랑하게 이어져요.
+ */
+const fullMugCache = new Map<string, BufferGeometry>()
+export function cocoaMugGeometry(color: string, fill: number, marsh: number, drink: string, seed: number) {
+  const f = Math.min(Math.max(fill, 0.05), 1)
+  const key = `${color}|${f.toFixed(2)}|${marsh}|${drink}|${seed}`
+  let g = fullMugCache.get(key)
+  if (g) return g
+  const surf = MUG.bottom + (MUG.top - MUG.bottom) * f
+  const mallows = Array.from({ length: marsh }, (_, m) => [Math.cos(m * 2.2 + seed) * 0.055, surf + 0.008, Math.sin(m * 2.2 + seed) * 0.055, m * 1.3 + seed] as const)
+  const mug = (x: number, y: number, z: number) => {
+    const outer = sdRoundCylinder(x, y, z, [0, 0.19, 0], 0.16, 0.18, 0.04)
+    const inner = sdRoundCylinder(x, y, z, [0, 0.25, 0], MUG.r, 0.2, 0.03)
+    const handle = sdTorusXY(x, y, z, [0.18, 0.2, 0], 0.075, 0.024)
+    return smin(smax(outer, -inner, 0.015), smax(handle, 0.14 - x, 0.01), 0.025)
+  }
+  const drinkD = (x: number, y: number, z: number) => {
+    const r = Math.hypot(x, z)
+    const top = surf + 0.008 * smoothstep(0.08, MUG.r, r)
+    return smax(r - MUG.r - 0.006, y - top, 0.012)
+  }
+  const mallowD = (x: number, y: number, z: number) => {
+    let d = Infinity
+    for (const [mx, my, mz, rot] of mallows) {
+      const c = Math.cos(rot)
+      const s = Math.sin(rot)
+      const lx = (x - mx) * c - (z - mz) * s
+      const lz = (x - mx) * s + (z - mz) * c
+      d = Math.min(d, sdRoundCylinder(lx, y - my, lz, [0, 0, 0], 0.03, 0.02, 0.016))
+    }
+    return d
+  }
+  g = buildGeometry(
+    (x, y, z) => smin(smin(mug(x, y, z), drinkD(x, y, z), 0.012), mallowD(x, y, z), 0.014),
+    { min: [-0.2, -0.02, -0.2], max: [0.3, 0.42, 0.2] },
+    0.0055,
+    (x, y, z, _nx, ny, _nz, out) => {
+      const dm = mug(x, y, z)
+      const dd = drinkD(x, y, z)
+      const dw = mallowD(x, y, z)
+      if (dw < dm && dw < dd + 0.004) {
+        out.set('#fffaf3')
+        if (ny > 0.6 && Math.abs(Math.sin(Math.atan2(z, x) * 3 + Math.hypot(x, z) * 140)) < 0.25) out.lerp(tmp.set('#f4b9c0'), 0.6)
+        return out
+      }
+      // 코코아 ↔ 머그 경계는 부드럽게 섞기 (톱니 없이)
+      const toDrink = smoothstep(-0.005, 0.005, dm - dd)
+      out.set(color)
+      const a = Math.atan2(z, x)
+      const d = Math.hypot(((a * 0.165 + 10) % 0.09) - 0.045, ((y + 10) % 0.1) - 0.05) - 0.014
+      if (Math.hypot(x, z) > 0.15 && y > 0.06 && y < 0.32) ink(out, '#fffaf2', d, 0.006)
+      // 코코아와 닿는 안쪽 벽만 살짝 물들어요
+      const r = Math.hypot(x, z)
+      if (r < MUG.r + 0.01 && y > MUG.bottom) out.lerp(tmp.set(drink), (1 - smoothstep(0, 0.02, dd)) * 0.4)
+      return out.lerp(tmp.set(drink), toDrink)
+    },
+  )
+  fullMugCache.set(key, g)
+  return g
+}
