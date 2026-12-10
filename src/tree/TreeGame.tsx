@@ -97,7 +97,8 @@ function TreeSession() {
   }
 
   const canNext = stage === 'star' ? star : stage === 'lightup' ? lit : true
-  const rotate = (d: number) => setAngle((a) => a + d)
+  // E = 오른쪽(위에서 봤을 때 시계 방향)으로 돌기
+  const rotate = (d: number) => setAngle((a) => a - d)
 
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {})
   useEffect(() => {

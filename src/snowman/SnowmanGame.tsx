@@ -62,8 +62,8 @@ function SnowmanSession() {
   useEffect(() => {
     keyRef.current = (e) => {
       if (e.code === 'Escape') close()
-      if (e.code === 'KeyQ') setAngle((a) => a - Math.PI / 4)
-      if (e.code === 'KeyE') setAngle((a) => a + Math.PI / 4)
+      if (e.code === 'KeyQ') setAngle((a) => a + Math.PI / 4)
+      if (e.code === 'KeyE') setAngle((a) => a - Math.PI / 4)
       if (e.code === 'Enter') done()
     }
   })
@@ -127,10 +127,10 @@ function SnowmanSession() {
               </button>
             )}
             <div className="topping-tools">
-              <button className="felt cake-btn soft mini" onClick={() => setAngle((a) => a - Math.PI / 4)}>
+              <button className="felt cake-btn soft mini" onClick={() => setAngle((a) => a + Math.PI / 4)}>
                 ⟲ <kbd>Q</kbd>
               </button>
-              <button className="felt cake-btn soft mini" onClick={() => setAngle((a) => a + Math.PI / 4)}>
+              <button className="felt cake-btn soft mini" onClick={() => setAngle((a) => a - Math.PI / 4)}>
                 ⟳ <kbd>E</kbd>
               </button>
               <button className="felt cake-btn soft mini" onClick={() => setParts((l) => l.slice(0, -1))} disabled={parts.length === 0}>

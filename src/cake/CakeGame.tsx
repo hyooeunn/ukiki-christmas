@@ -173,7 +173,8 @@ function CakeSession() {
     stage === 'pipe' ||
     stage === 'top'
 
-  const rotate = (d: number) => setRot((r) => r + d)
+  // E·휠 아래 = 위에서 봤을 때 시계 방향(오른쪽)으로
+  const rotate = (d: number) => setRot((r) => r - d)
 
   // 키보드: Space 꺼내기, Q/E 돌리기, R 눕히기, Enter 다음, Esc 닫기
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {})
