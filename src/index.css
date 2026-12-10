@@ -1620,3 +1620,26 @@ kbd {
   display: flex;
   gap: 10px;
 }
+/* 📸 단체사진 배치 */
+.party-layer.arranging {
+  cursor: default;
+  pointer-events: none;
+}
+.party-layer.arranging .arrange-bar {
+  pointer-events: auto;
+  width: min(980px, calc(100vw - 40px));
+  cursor: default;
+}
+.arrange-bar small {
+  display: block;
+  margin-top: 4px;
+  color: #a8875a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.arrange-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}

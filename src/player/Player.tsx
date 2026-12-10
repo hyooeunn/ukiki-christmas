@@ -174,7 +174,7 @@ export function Player() {
       <CapsuleCollider args={[0.3, 0.5]} position={[0, 0.8, 0]} />
       {/* 💨 펑! 연기 7개와 함께 등장 */}
       <SpawnPoof>
-        <group ref={visual}>
+        <group ref={visual} visible={!inParty}>
           <Monsoong motion={motion} />
           {/* 🧺 담은 물건이 머리 위에 쌓여요 */}
           {!inParty && <CarryStack motion={motion} />}

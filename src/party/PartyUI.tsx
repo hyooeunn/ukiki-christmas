@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FRIEND_BY_ID, FRIENDS } from '../game/friendsData'
 import { PARTY_TIME, useGame } from '../game/store'
 import { ENDING_INFO, judgeFriend } from './script'
-import { camera as photoCam } from './stage'
+import { arrange, camera as photoCam, photoSpots, resetPhotoSpots } from './stage'
 
 /**
  * 🎉 파티 화면 (대사 상자 · 사진 찍기 · 엔딩 폴라로이드)
@@ -45,13 +45,18 @@ function Dialogue() {
   }, [step])
 
   const advance = () => {
-    if (shown < step.text.length) return setShown(step.text.length)
+    if (shown < step.text.length && !isPhoto) return setShown(step.text.length)
     if (party.step === 0 && performance.now() - opened.current < ARRIVE_MS) return
     if (isPhoto) {
-      // 찰칵! — 하얗게 번쩍이기 전에 화면을 담아요
-      setPhoto(photoCam.capture())
-      setFlash(true)
-      setTimeout(next, 650)
+      // 찰칵! — 발밑 표시를 숨긴 화면이 그려지면 담고, 하얗게 번쩍
+      if (arrange.hideRing) return
+      arrange.hideRing = true
+      arrange.dragging = null
+      setTimeout(() => {
+        setPhoto(photoCam.capture())
+        setFlash(true)
+        setTimeout(next, 650)
+      }, 180)
       return
     }
     next()
@@ -66,16 +71,63 @@ function Dialogue() {
         e.preventDefault()
         advanceRef.current()
       }
+      // 사진 배치: 고른 캐릭터 돌리기
+      if (e.code === 'KeyQ') photoSpots[arrange.selected].yaw += Math.PI / 8
+      if (e.code === 'KeyE') photoSpots[arrange.selected].yaw -= Math.PI / 8
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const avatar = step.speaker === null ? null : `/avatars/${step.speaker === 'me' ? 'monsoong' : step.speaker}.png`
+
+  if (isPhoto) {
+    // 📸 단체사진: 화면을 가리지 않고, 캐릭터를 끌어서 자리 잡기
+    return (
+      <div className="party-layer arranging">
+        {flash && <div className="photo-flash" />}
+        {!flash && <div className="photo-frame-guide" />}
+        {!flash && (
+          <div className="felt party-dialogue arrange-bar">
+            {avatar && (
+              <span className="felt who">
+                <img src={avatar} alt="" />
+              </span>
+            )}
+            <div className="said">
+              {step.speaker !== null && <b>{NAME(step.speaker)}</b>}
+              <p>{step.text.slice(0, shown)}</p>
+              <small>캐릭터를 끌어서 자리를 잡아 줘 · 고른 친구는 Q/E로 돌리기</small>
+            </div>
+            <div className="arrange-tools">
+              <button className="felt cake-btn soft mini" onClick={() => (photoSpots[arrange.selected].yaw += Math.PI / 8)}>
+                ⟲ <kbd>Q</kbd>
+              </button>
+              <button className="felt cake-btn soft mini" onClick={() => (photoSpots[arrange.selected].yaw -= Math.PI / 8)}>
+                ⟳ <kbd>E</kbd>
+              </button>
+              <button className="felt cake-btn soft mini" onClick={resetPhotoSpots}>
+                처음 자리
+              </button>
+              <button
+                className="felt cake-btn go"
+                onClick={() => {
+                  setShown(step.text.length)
+                  advanceRef.current()
+                }}
+              >
+                📸 찰칵 <kbd>Space</kbd>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="party-layer" onClick={advance}>
       {flash && <div className="photo-flash" />}
-      {isPhoto && !flash && <div className="photo-frame-guide" />}
       <div className="felt party-dialogue">
         {avatar ? (
           <span className="felt who">

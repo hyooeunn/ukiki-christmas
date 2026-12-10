@@ -34,3 +34,23 @@ export function placePlayer(x: number, z: number, yaw = 0) {
 
 /** 사진 찍기 (캔버스 그대로) — PartyWorld가 등록해 둬요 */
 export const camera = { capture: (): string | null => null }
+
+export type ActorId = FriendId | 'me'
+/** 단체사진 배치 — 끌어서 옮긴 자리와 바라보는 방향 */
+export const photoSpots: Record<ActorId, { x: number; z: number; yaw: number }> = {
+  momo: { ...SPOTS.momo, yaw: 0 },
+  gomi: { ...SPOTS.gomi, yaw: 0 },
+  me: { ...SPOTS.me, yaw: 0 },
+  ppiyak: { ...SPOTS.ppiyak, yaw: 0 },
+  peng: { ...SPOTS.peng, yaw: 0 },
+}
+/** 배치할 수 있는 바닥 범위 (식탁·트리 화분은 피해서) */
+export const PHOTO_AREA = { x0: 2.7, x1: 8.2, z0: -3.15, z1: 0.05 }
+/** 지금 고른(마지막으로 끈) 캐릭터 */
+export const arrange = { selected: 'me' as ActorId, dragging: null as ActorId | null, hideRing: false }
+export function resetPhotoSpots() {
+  for (const id of Object.keys(photoSpots) as ActorId[]) Object.assign(photoSpots[id], SPOTS[id], { yaw: 0 })
+  arrange.selected = 'me'
+  arrange.dragging = null
+  arrange.hideRing = false
+}
