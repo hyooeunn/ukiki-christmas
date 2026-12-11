@@ -39,7 +39,7 @@ export function MonkeySay() {
 }
 
 /** 글자 크기를 재서 그 크기에 꼭 맞는 말풍선 한 장을 그려요 (몸통·꼬리 한 덩어리) */
-function Bubble({ text }: { text: string }) {
+export function Bubble({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<[number, number] | null>(null)
   useLayoutEffect(() => {
@@ -55,5 +55,18 @@ function Bubble({ text }: { text: string }) {
       )}
       <span className="say-text">{text}</span>
     </div>
+  )
+}
+
+/** 🗨️ 친구·점원 머리 위 말풍선 */
+export function NpcSay() {
+  const line = useGame((s) => s.npcLine)
+  if (!line) return null
+  return (
+    <group position={line.at}>
+      <Html center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+        <Bubble key={line.id} text={line.text} />
+      </Html>
+    </group>
   )
 }

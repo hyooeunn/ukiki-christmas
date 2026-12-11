@@ -106,6 +106,9 @@ export type GameState = {
   /** 💭 몽숭이 혼잣말 (머리 위 말풍선) */
   monkeyLine: { id: number; text: string } | null
   sayMonkey: (text: string, ms?: number) => void
+  /** 🗨️ 다른 친구(점원·친구 집)의 말풍선 — 머리 위 위치와 함께 */
+  npcLine: { id: number; text: string; at: [number, number, number] } | null
+  sayNpc: (text: string, at: [number, number, number], ms?: number) => void
 
   openPhone: () => void
   closePhone: () => void
@@ -264,6 +267,14 @@ export const useGame = create<GameState>((set, get) => ({
     set({ monkeyLine: { id, text } })
     setTimeout(() => {
       if (get().monkeyLine?.id === id) set({ monkeyLine: null })
+    }, ms)
+  },
+  npcLine: null,
+  sayNpc: (text, at, ms = 4200) => {
+    const id = Date.now()
+    set({ npcLine: { id, text, at } })
+    setTimeout(() => {
+      if (get().npcLine?.id === id) set({ npcLine: null })
     }, ms)
   },
   showToast: (text) => {
