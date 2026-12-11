@@ -7,6 +7,7 @@ import { ropeLength } from '../game/cake'
 import { Felt } from '../world/soft'
 import { TreeBody } from '../world/plushProps'
 import { TopStar, TreeDecor } from './TreeDecor'
+import { sfx } from '../audio/sound'
 import { ORNAMENT_R, setTreeGlow } from './treeShapes'
 
 /**
@@ -93,7 +94,10 @@ function TreeSession() {
     if (stage === 'ornaments' && ornaments.length > baseOrnaments) setOrnaments((l) => l.slice(0, -1))
   }
   const placeStar = () => {
-    if (stage === 'star' && !star) setStar(true)
+    if (stage === 'star' && !star) {
+      sfx.sparkle()
+      setStar(true)
+    }
   }
 
   const canNext = stage === 'star' ? star : stage === 'lightup' ? lit : true
@@ -153,7 +157,10 @@ function TreeSession() {
               onStrand={(pt, start) =>
                 setStrands((l) => (start ? [...l, [...pt]] : [...l.slice(0, -1), [...l[l.length - 1], ...pt]]))
               }
-              onHang={(o) => setOrnaments((l) => [...l, o])}
+              onHang={(o) => {
+                sfx.pickup()
+                setOrnaments((l) => [...l, o])
+              }}
               onStar={placeStar}
             />
           </Canvas>

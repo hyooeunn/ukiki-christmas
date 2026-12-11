@@ -13,6 +13,7 @@ import {
   type SnowPartKind,
 } from '../game/snowman'
 import { Felt } from '../world/soft'
+import { sfx } from '../audio/sound'
 import { PartModel, SnowmanModel } from './SnowmanModel'
 
 /**
@@ -100,7 +101,10 @@ function SnowmanSession() {
               hat={hat}
               angle={angle}
               selected={canPlace ? selected : null}
-              onPlace={(p) => setParts((l) => [...l, p])}
+              onPlace={(p) => {
+                sfx.pickup()
+                setParts((l) => [...l, p])
+              }}
             />
           </Canvas>
         </div>

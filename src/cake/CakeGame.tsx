@@ -23,6 +23,7 @@ import { FrostScene, PipeScene, TopScene, type PipeMode } from './DecorateScenes
 import { bowlGeometry, ovenGeometry, whiskGeometry } from './kitchenProps'
 import { makeWashFruits, STRAWBERRY_COUNT, type CutState } from './prep'
 import { CutScene, WashScene } from './PrepScene'
+import { sfx } from '../audio/sound'
 import { usePointerDown } from './usePointerDown'
 
 /**
@@ -308,7 +309,10 @@ function CakeSession() {
                 rot={rot}
                 lay={lay}
                 onRotate={rotate}
-                onPlace={(t) => setToppings((list) => [...list, t])}
+                onPlace={(t) => {
+                  sfx.pickup()
+                  setToppings((list) => [...list, t])
+                }}
               />
             )}
           </Canvas>

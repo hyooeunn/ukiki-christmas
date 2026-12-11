@@ -11,6 +11,8 @@ import { lampBulbMaterial } from '../world/timeOfDay'
 import { CarryStack } from './CarryStack'
 import { Monsoong, type MotionState } from './Monsoong'
 import { intro } from './introState'
+import { sfx } from '../audio/sound'
+import { isIndoor } from '../world/indoor'
 import { SpawnPoof } from './SpawnPoof'
 
 const WALK_SPEED = 5
@@ -67,6 +69,7 @@ export function Player() {
   // 파티 땐 머리 위 짐을 내려놔요
   const inParty = useGame((s) => s.party !== null)
   const spotVersion = useRef(0)
+  const stepT = useRef(0)
   const partyLook = useRef(new Vector3())
 
   useFrame((state, delta) => {
@@ -101,6 +104,15 @@ export function Player() {
 
     const planar = Math.hypot(vx, vz)
     motion.current.speed = planar / WALK_SPEED
+    // 👣 발소리: 걸음 빠르기에 맞춰 뽀득뽀득 (집·마트·친구 집 안은 톡톡)
+    if (planar > 0.6) {
+      stepT.current += dt * (planar / WALK_SPEED) * 3.1
+      if (stepT.current >= 1) {
+        stepT.current -= 1
+        const t = rb.translation()
+        sfx.step(!isIndoor(t.x, t.z))
+      }
+    } else stepT.current = 0.6
 
     if (visual.current && moving) {
       const targetYaw = Math.atan2(dir.x, dir.z)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { formatClock, useGame, type Phase } from '../game/store'
 import { todayTasks } from '../game/guide'
 import { GuideChip } from './Guide'
+import { SoundToggle } from './SoundToggle'
 
 const OBJECTIVE: Record<Phase, string> = {
   morning: '📱 단톡방을 확인하자 (Tab)',
@@ -53,10 +54,13 @@ export function HUD() {
           {phoneRead && phase !== 'party' && phase !== 'ending' ? <TaskList /> : objective}
           <GuideChip />
         </div>
-        <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
+        <div className="hud-right">
+          <SoundToggle />
+          <div className={`felt dark clock${clock.changing ? ' ticking' : ''}`}>
           <span className="date">12월 25일 🎄</span>
           <strong>{formatClock(clock.shown)}</strong>
           <span className="coins">🪙 {coins}</span>
+          </div>
         </div>
       </div>
 

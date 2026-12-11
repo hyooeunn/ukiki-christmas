@@ -12,6 +12,7 @@ import {
   STIR_TURNS,
   type CocoaResult,
 } from '../game/cocoa'
+import { setPouring, sfx } from '../audio/sound'
 import { useGame } from '../game/store'
 import { getFelt } from '../world/felt'
 import { Felt } from '../world/soft'
@@ -347,6 +348,8 @@ function Stovetop({ stage, holdRef, onHeat }: KitchenProps) {
       }
     }
     const boil = Math.max(0, (temp.current - 0.45) / 0.55)
+    // 보글보글: 끓을수록 자주
+    if (stage === 'heat' && Math.random() < boil * boil * dt * 14) sfx.bubble()
     // 스위치 불빛: 누르는 동안 주황
     if (lamp.current) lampMat.color.set(holdRef.current ? '#ff9a3c' : '#e8ddd0')
     // 끓을수록 포트가 달달달
@@ -428,6 +431,7 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
   const scoopAnim = useRef<{ k: number; t: number } | null>(null)
   const stirring = useRef<{ k: number; a: number | null } | null>(null)
   const downRef = useRef(false)
+  useEffect(() => () => setPouring(false), [])
   useEffect(() => {
     const up = () => {
       downRef.current = false
@@ -483,6 +487,7 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
     }
     if (stream.current && kp) {
       stream.current.visible = flowing
+      setPouring(flowing)
       // 주둥이 끝(포트가 지금 기운 대로)에서 잔 물높이까지 쪼르르
       const c = Math.cos(kp.rotation.z)
       const sn = Math.sin(kp.rotation.z)
@@ -504,6 +509,7 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
       sp.rotation.z = a.t > 0.8 ? (a.t - 0.8) * 6 : 0
       if (a.t >= 1) {
         onScoop(a.k)
+        sfx.thump()
         scoopAnim.current = null
       }
     }
@@ -520,6 +526,7 @@ function Mugs({ stage, milk, holdRef, fills, current, marsh, scoops, mixes, onPo
   const onMugDown = (k: number, e: ThreeEvent<PointerEvent>) => {
     if (stage === 'marsh') {
       e.stopPropagation()
+      sfx.pickup()
       return onMarsh(k)
     }
     if (stage !== 'powder') return
