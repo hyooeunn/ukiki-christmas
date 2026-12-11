@@ -20,20 +20,40 @@ export function Loading() {
   const ready = worldReady && requested > 0 && done >= requested
   useEffect(() => {
     if (!ready) return
-    const t = setTimeout(() => setGone(true), 700)
+    const t = setTimeout(() => setGone(true), 900)
     return () => clearTimeout(t)
   }, [ready])
+  // 진짜 진행도: 맵이 놓이면 30%, 나머지 70%는 모양 빚기
+  const target = ready ? 1 : (worldReady ? 0.3 : 0.08) + 0.7 * (requested ? done / requested : 0)
+  // 보여 주는 값은 목표를 향해 조금씩 기어가요 (멈춘 것처럼 안 보이게, 끝나기 전엔 97%까지만)
+  const [shown, setShown] = useState(0.03)
+  useEffect(() => {
+    const id = setInterval(() => {
+      setShown((v) => {
+        if (ready) return 1
+        const cap = ready ? 1 : Math.min(0.97, target + 0.12)
+        const goal = Math.max(v, Math.min(cap, target))
+        return v + Math.max((goal - v) * 0.25, v < cap ? 0.004 : 0)
+      })
+    }, 120)
+    return () => clearInterval(id)
+  }, [target, ready])
   if (gone) return null
-  const pct = requested ? Math.round((done / requested) * 100) : 0
   return (
-    <div className={`loading${ready ? ' leaving' : ''}`}>
+    <div className={`loading${ready && shown >= 1 ? ' leaving' : ''}`}>
       <div className="loading-flake">❄️</div>
       <p className="loading-text">
-        로딩 중<span className="dots" />
+        로딩 중
+        <span className="dots" aria-hidden>
+          <i>.</i>
+          <i>.</i>
+          <i>.</i>
+        </span>
       </p>
       <div className="loading-bar">
-        <span style={{ width: `${worldReady ? Math.max(8, pct) : 4}%` }} />
+        <span className="fill" style={{ transform: `scaleX(${Math.min(1, shown)})` }} />
       </div>
+      <p className="loading-pct">{Math.round(Math.min(1, shown) * 100)}%</p>
       <p className="loading-sub">친구들이랑 마을을 꼼꼼히 빚고 있어요</p>
     </div>
   )

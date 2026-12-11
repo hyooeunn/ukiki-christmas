@@ -1809,7 +1809,12 @@ kbd {
   pointer-events: none;
 }
 .loading-flake {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
   font-size: 54px;
+  line-height: 1;
   animation: loading-spin 2.4s linear infinite;
   filter: drop-shadow(0 4px 8px rgba(110, 70, 40, 0.15));
 }
