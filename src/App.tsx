@@ -7,7 +7,7 @@ import { ModelViewer } from './dev/ModelViewer'
 import { keyMap } from './game/controls'
 import { useGame } from './game/store'
 import { Player } from './player/Player'
-import { MonkeySay } from './player/MonkeySay'
+import { MonkeySay, NpcSay } from './player/MonkeySay'
 import { HUD } from './ui/HUD'
 import { CakeGame } from './cake/CakeGame'
 import { TableCake } from './cake/TableCake'
@@ -19,6 +19,7 @@ import { SnowmanGame } from './snowman/SnowmanGame'
 import { SnowmanYard } from './snowman/SnowmanYard'
 import { Title } from './ui/Title'
 import { Loading } from './ui/Loading'
+import { Fade } from './ui/Fade'
 import { markWorldReady } from './ui/loadingState'
 import { GuideWorld } from './ui/Guide'
 import { PartyWorld } from './party/PartyWorld'
@@ -100,6 +101,7 @@ function Game() {
         </Suspense>
         <Snow />
         {started && <MonkeySay />}
+        {started && <NpcSay />}
         <ShadowTrim />
         {/* 맞닿는 곳에 생기는 은은한 그늘 → 인형 디오라마 느낌 */}
         {ao && (
@@ -124,6 +126,7 @@ function Game() {
       )}
       <Title />
       <Loading />
+      <Fade />
     </KeyboardControls>
   )
 }

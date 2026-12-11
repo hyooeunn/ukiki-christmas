@@ -6,6 +6,8 @@ import { ShelfBody } from './decor/MartDecor'
 import { FeltSign } from './FeltSign'
 import { Interactable } from './Interactable'
 import { MartClerk } from './MartClerk'
+import { FriendHouses } from './FriendHouses'
+import { CLERK_HEAD, clerkTalk } from '../game/events'
 import { JOB_BOARD } from '../job/job'
 import { JobBoard } from '../job/SnowJob'
 import { Pine } from './plushProps'
@@ -15,8 +17,6 @@ import { Solid, Wall } from './Wall'
 
 /** 마당, 길가, 동네 마트 */
 export function Outdoor() {
-  const toast = useGame((s) => s.showToast)
-
   return (
     <group>
       {/* ── 마당 ── */}
@@ -67,10 +67,13 @@ export function Outdoor() {
         radius={1.4}
         onInteract={() => {
           const g = useGame.getState()
-          if (g.basket.length === 0) return toast('🧺 아직 장바구니가 비어 있어!')
+          if (g.basket.length === 0) return g.sayNpc('장바구니가 비었다냥! 진열대에서 골라 오라냥 🧺', CLERK_HEAD)
           g.openCheckout()
         }}
       />
+      {/* 💬 계산대 옆에서 냥이랑 수다 */}
+      <Interactable id="clerk" label="💬 냥이랑 얘기하기" position={[3.2, 0, -23.95]} radius={0.85} onInteract={clerkTalk} />
+      <FriendHouses />
     </group>
   )
 }

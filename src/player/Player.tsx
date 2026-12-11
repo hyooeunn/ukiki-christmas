@@ -82,6 +82,8 @@ export function Player() {
       rb.setTranslation({ x: playerSpot.x, y: 1, z: playerSpot.z }, true)
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
       if (visual.current) visual.current.rotation.y = playerSpot.yaw
+      // 카메라도 같이 순간이동 (맵을 가로질러 날아가지 않게)
+      firstFrame.current = true
     }
     const keys = getKeys()
 

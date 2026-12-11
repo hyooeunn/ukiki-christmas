@@ -2098,3 +2098,69 @@ kbd {
 .monkey-say .say-text {
   position: relative;
 }
+
+/* 💾 이어하기 단추 아래 작은 줄 */
+.title-start:has(small) {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0;
+}
+.title-start small {
+  display: block;
+  flex-basis: 100%;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* 🔔 소리 단추 (시계 옆) */
+.hud-right {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sound-toggle {
+  --c: #fffaf3;
+  --r: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.15s;
+}
+.sound-toggle:hover {
+  transform: scale(1.08) rotate(-8deg);
+}
+.sound-toggle.off {
+  opacity: 0.75;
+}
+
+/* 🚪 문 지날 때 */
+.travel-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: #fff6ea;
+  animation: travel-fade 0.7s ease-in-out both;
+}
+@keyframes travel-fade {
+  0% {
+    opacity: 0;
+  }
+  38%,
+  52% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
