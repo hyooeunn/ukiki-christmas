@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useGame } from '../game/store'
+import { todayTasks } from '../game/guide'
+import { continueGame, newGame, readSave } from '../game/save'
+import { formatClock, useGame } from '../game/store'
 
 /**
  * 🎄 시작 화면
@@ -25,9 +27,15 @@ const CONTROLS: [string[], string][] = [
 
 export function Title() {
   const started = useGame((s) => s.started)
-  const start = useGame((s) => s.start)
   const [gone, setGone] = useState(started)
   const [help, setHelp] = useState(false)
+  // 💾 저장해 둔 판이 있으면 [이어하기]
+  const [save] = useState(() => readSave())
+  const saveInfo = save && {
+    clock: formatClock(save.minutes),
+    done: todayTasks(save as unknown as Parameters<typeof todayTasks>[0]).filter((t) => t.done).length,
+  }
+  const start = save ? continueGame : newGame
 
   useEffect(() => {
     if (started) return
@@ -76,9 +84,23 @@ export function Title() {
         </ul>
 
         <div className="title-actions">
-          <button className="felt cake-btn go title-start" onClick={start}>
-            시작하기 <kbd>Enter</kbd>
-          </button>
+          {saveInfo ? (
+            <>
+              <button className="felt cake-btn go title-start" onClick={continueGame}>
+                이어하기 <kbd>Enter</kbd>
+                <small>
+                  {saveInfo.clock} · 할 일 {saveInfo.done}/5
+                </small>
+              </button>
+              <button className="felt cake-btn soft" onClick={newGame}>
+                새로 시작
+              </button>
+            </>
+          ) : (
+            <button className="felt cake-btn go title-start" onClick={newGame}>
+              시작하기 <kbd>Enter</kbd>
+            </button>
+          )}
           <button className="felt cake-btn soft" onClick={() => setHelp((h) => !h)}>
             조작법
           </button>
